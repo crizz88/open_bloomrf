@@ -12,6 +12,13 @@ add_library(open_bloomrf STATIC
         src/storage/storage_layout.cpp
         include/open_bloomrf/storage/bit_array.hpp
         include/open_bloomrf/storage/cache_line_block.hpp
+        include/open_bloomrf/access/trace_accessor.hpp
+        include/open_bloomrf/access/trace_location.hpp
+        include/open_bloomrf/access/trace_mask_strategy.hpp
+        include/open_bloomrf/access/trace_mask.hpp
+        include/open_bloomrf/access/piecewise_monotone_trace_mask_strategy.hpp
+        include/open_bloomrf/access/encoded_key.hpp
+        include/open_bloomrf/access/reverse_piecewise_monotone_mask_strategy.hpp
 )
 
 target_include_directories(open_bloomrf

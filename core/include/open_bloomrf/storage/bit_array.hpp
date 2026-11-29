@@ -50,8 +50,7 @@ namespace bloomrf {
             return blocks_.at(byte_offset / CachelineBlock::kBytes);
         }
 
-        [[nodiscard]] const CachelineBlock& block(
-            std::uint64_t byte_offset) const
+        [[nodiscard]] const CachelineBlock& block(std::uint64_t byte_offset) const
         {
             return blocks_.at(byte_offset / CachelineBlock::kBytes);
         }

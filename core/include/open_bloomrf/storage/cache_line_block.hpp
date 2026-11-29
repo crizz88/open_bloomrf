@@ -28,24 +28,24 @@ namespace bloomrf {
         static_assert(kBytes % sizeof(std::uint64_t) == 0);
         static_assert(kBytes >= 64);
 
-        void or_word(const std::size_t word_index, const std::uint64_t mask) noexcept {
+        void or_word(std::size_t word_index, std::uint64_t mask) noexcept {
             words_[word_index] |= mask;
         }
 
-        void or_word_concurrent(const std::size_t word_index, const std::uint64_t mask) noexcept {
-            std::atomic_ref<std::uint64_t> atomic_word(words_[word_index]);
+        void or_word_concurrent(std::size_t word_index, std::uint64_t mask) noexcept {
+            const std::atomic_ref atomic_word(words_[word_index]);
             (void) atomic_word.fetch_or(mask, std::memory_order_relaxed);
         }
 
-        [[nodiscard]] std::uint64_t match_mask_word(const std::size_t word_index, const std::uint64_t mask) const noexcept {
+        [[nodiscard]] std::uint64_t match_mask_word(std::size_t word_index, std::uint64_t mask) const noexcept {
             return (words_[word_index] & mask);
         }
 
-        [[nodiscard]] std::uint32_t match_count_word(const std::size_t word_index, const std::uint64_t mask) const noexcept{
+        [[nodiscard]] std::uint32_t match_count_word(std::size_t word_index, std::uint64_t mask) const noexcept{
             return std::popcount(match_mask_word(word_index, mask));
         }
 
-        [[nodiscard]] bool any_word(const std::size_t word_index, const std::uint64_t mask) const noexcept{
+        [[nodiscard]] bool any_word(std::size_t word_index,  std::uint64_t mask) const noexcept{
             return match_mask_word(word_index, mask) != 0;
         }
 

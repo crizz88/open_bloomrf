@@ -27,19 +27,19 @@ namespace bloomrf {
 
     class StorageRegion {
     private:
-        const std::uint32_t byte_offset_;
-        const std::uint32_t byte_length_;
-        const std::uint32_t end_byte_;
+        const std::uint64_t byte_offset_;
+        const std::uint64_t byte_length_;
+        const std::uint64_t end_byte_;
 
     public:
-        StorageRegion(const std::uint32_t offset = 0, const std::uint32_t length = 0) noexcept
+        StorageRegion(std::uint64_t offset = 0, std::uint64_t length = 0) noexcept
         : byte_offset_{offset}, byte_length_{length}, end_byte_{offset + length} {}
 
-        [[nodiscard]] constexpr std::uint32_t byte_offset() const noexcept { return byte_offset_; }
-        [[nodiscard]] constexpr std::uint32_t byte_length() const noexcept { return byte_length_; }
-        [[nodiscard]] constexpr std::uint32_t end_byte() const noexcept { return end_byte_; }
+        [[nodiscard]] constexpr std::uint64_t byte_offset() const noexcept { return byte_offset_; }
+        [[nodiscard]] constexpr std::uint64_t byte_length() const noexcept { return byte_length_; }
+        [[nodiscard]] constexpr std::uint64_t end_byte() const noexcept { return end_byte_; }
 
-        [[nodiscard]] constexpr bool contains(const std::uint32_t byte_offset) const noexcept {
+        [[nodiscard]] constexpr bool contains(std::uint64_t byte_offset) const noexcept {
             return byte_offset >= byte_offset_ && byte_offset < end_byte_;
         }
 

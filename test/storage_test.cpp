@@ -1,11 +1,3 @@
-//
-// Created by crizz on 26.10.26.
-//
-#include <ranges>
-#include <string>
-#include <gtest/gtest.h>
-
-#include <open_bloomrf/storage/bit_array.hpp>
 /**
 * Copyright (c) 2026 cR!zZ.
  * All rights reserved.
@@ -13,6 +5,11 @@
  * This project is not licensed for redistribution or commercial use.
  *
  */
+#include <ranges>
+#include <string>
+#include <gtest/gtest.h>
+
+#include <open_bloomrf/storage/bit_array.hpp>
 
 namespace {
 

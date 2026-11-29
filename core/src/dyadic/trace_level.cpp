@@ -22,8 +22,7 @@ namespace bloomrf {
         return static_cast<uint16_t>(this->width_ - 1);
     }
     constexpr std::uint8_t TraceLevel::compute_location_mapper() const noexcept {
-        return static_cast<uint8_t>(this->width_ < 8 ? 0 :  (8 * sizeof(unsigned long long)
-            - std::countl_zero(static_cast<unsigned long long>(this->width_ >> 3)) - 1));
+        return static_cast<uint8_t>(this->width_ < 8 ? 0 : std::bit_width(static_cast<uint32_t>(width_ >> 3)) - 1);
     }
 
 /// A single trace tree covering a fixed-width slice of the key space.
@@ -38,8 +37,8 @@ namespace bloomrf {
           location_mapper_{compute_location_mapper()},
           area_{area}
     {
-        if (height < 2 || height > 10) {
-            if (area != StorageAreaType::Exact || height < 2)
+        if (height < 1 || height > 10) {
+            if (area != StorageAreaType::Exact || height < 1)
                 throw std::invalid_argument("TraceTree height must be in [1, 10]");
         }
         if (hash_functions == 0) {

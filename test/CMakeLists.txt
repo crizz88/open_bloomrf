@@ -3,6 +3,9 @@ add_executable(open_bloomrf_tests
         dtt_storage_layout_test.cpp
         dyadic_trace_tree_test.cpp
         storage_test.cpp
+        trace_accessor_test.cpp
+        key_encoding_test.cpp
+        trace_mask_test.cpp
 )
 
 target_link_libraries(open_bloomrf_tests

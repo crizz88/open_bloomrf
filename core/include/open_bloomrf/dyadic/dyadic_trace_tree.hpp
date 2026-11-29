@@ -22,11 +22,11 @@ namespace bloomrf {
     public:
         DyadicTraceTree(
             std::span<const TraceLevel> levels,
-            const StorageLayout layout)
+            const StorageLayout& layout)
             : top_level_{compute_top_level(levels)},
-              levels_{levels.begin(), levels.end()},
+              layers_{levels.begin(), levels.end()},
               layout_{layout} {
-            if (levels_.empty()) {
+            if (layers_.empty()) {
                 throw std::invalid_argument("empty level");
             }
         }
@@ -36,25 +36,25 @@ namespace bloomrf {
         }
 
         [[nodiscard]] std::span<const TraceLevel> levels() const noexcept {
-            return levels_;
+            return layers_;
         }
 
         [[nodiscard]] const TraceLevel& level(std::size_t index) const {
-            return levels_.at(index);
+            return layers_.at(index);
         }
 
         /// Resolve the concrete byte region for a trace level.
-        [[nodiscard]] StorageRegion region_for(std::size_t level_index) const {
-            const auto& level = levels_.at(level_index);
+        [[nodiscard]] StorageRegion region_for(std::size_t layer_index) const {
+            const auto& level = layers_.at(layer_index);
             return layout_.region_for(level.area());
         }
 
     private:
         std::uint8_t top_level_;
-        std::vector<TraceLevel> levels_;
-        StorageLayout layout_;
+        std::vector<TraceLevel> layers_;
+        StorageLayout const & layout_;
 
-        [[nodiscard]] static std::uint8_t compute_top_level(std::span<const TraceLevel> levels) {
+        [[nodiscard]] static std::uint8_t compute_top_level(const std::span<const TraceLevel> levels) {
             const auto total = std::accumulate(levels.begin(),
                 levels.end(), std::uint32_t{0},
                 [](auto accumulator, auto level) {

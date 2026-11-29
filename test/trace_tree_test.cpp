@@ -111,13 +111,22 @@ namespace {
         EXPECT_EQ(tree.subkey_helper(), 1);
     }
 
+    TEST(TraceTreeTest, DerivesFieldsFromWidth1) {
+        const TraceLevel tree{1, 1};
+
+        EXPECT_EQ(tree.width(), 1);
+        EXPECT_EQ(tree.levels_in_tree(), 0);
+        EXPECT_EQ(tree.levels_handled(), 1);
+        EXPECT_EQ(tree.location_mapper(), 0);
+        EXPECT_EQ(tree.subkey_helper(), 0);
+    }
+
     TEST(TraceTreeTest, DerivesFieldsFromWidthInvalid) {
         EXPECT_THROW(TraceLevel(11, 1), std::invalid_argument);
         EXPECT_THROW(TraceLevel(0, 1), std::invalid_argument);
-        EXPECT_THROW(TraceLevel(1, 1), std::invalid_argument);
-        EXPECT_THROW(TraceLevel(1, 1, StorageAreaType::Exact), std::invalid_argument);
-        EXPECT_THROW(TraceLevel(1, 1, StorageAreaType::Mid), std::invalid_argument);
-        EXPECT_THROW(TraceLevel(1, 1, StorageAreaType::Tail), std::invalid_argument);
+        EXPECT_THROW(TraceLevel(0, 1, StorageAreaType::Exact), std::invalid_argument);
+        EXPECT_THROW(TraceLevel(0, 1, StorageAreaType::Mid), std::invalid_argument);
+        EXPECT_THROW(TraceLevel(0, 1, StorageAreaType::Tail), std::invalid_argument);
         EXPECT_THROW(TraceLevel(11, 1, StorageAreaType::Mid), std::invalid_argument);
         EXPECT_THROW(TraceLevel(11, 1, StorageAreaType::Tail), std::invalid_argument);
 
