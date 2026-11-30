@@ -9,7 +9,7 @@
  * This project is not licensed for redistribution or commercial use.
  *
  */
-#include <cmath>
+
 #include <gtest/gtest.h>
 #include "open_bloomrf/access/encoded_key.hpp"
 

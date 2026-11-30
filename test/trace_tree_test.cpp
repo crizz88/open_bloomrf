@@ -27,7 +27,7 @@ namespace {
         EXPECT_EQ(tree.width(), 512);
         EXPECT_EQ(tree.levels_in_tree(), 9);
         EXPECT_EQ(tree.levels_handled(), 10);
-        EXPECT_EQ(tree.location_mapper(), 6);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 511);
     }
 
@@ -37,7 +37,7 @@ namespace {
         EXPECT_EQ(tree.width(), 256);
         EXPECT_EQ(tree.levels_in_tree(), 8);
         EXPECT_EQ(tree.levels_handled(), 9);
-        EXPECT_EQ(tree.location_mapper(), 5);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 255);
     }
 
@@ -47,7 +47,7 @@ namespace {
         EXPECT_EQ(tree.width(), 128);
         EXPECT_EQ(tree.levels_in_tree(), 7);
         EXPECT_EQ(tree.levels_handled(), 8);
-        EXPECT_EQ(tree.location_mapper(), 4);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 127);
     }
 
@@ -57,7 +57,7 @@ namespace {
         EXPECT_EQ(tree.width(), 64);
         EXPECT_EQ(tree.levels_in_tree(), 6);
         EXPECT_EQ(tree.levels_handled(), 7);
-        EXPECT_EQ(tree.location_mapper(), 3);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 63);
     }
 
@@ -67,7 +67,7 @@ namespace {
         EXPECT_EQ(tree.width(), 32);
         EXPECT_EQ(tree.levels_in_tree(), 5);
         EXPECT_EQ(tree.levels_handled(), 6);
-        EXPECT_EQ(tree.location_mapper(), 2);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 31);
     }
 
@@ -77,7 +77,7 @@ namespace {
         EXPECT_EQ(tree.width(), 16);
         EXPECT_EQ(tree.levels_in_tree(), 4);
         EXPECT_EQ(tree.levels_handled(), 5);
-        EXPECT_EQ(tree.location_mapper(), 1);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 15);
     }
 
@@ -87,7 +87,7 @@ namespace {
         EXPECT_EQ(tree.width(), 8);
         EXPECT_EQ(tree.levels_in_tree(), 3);
         EXPECT_EQ(tree.levels_handled(), 4);
-        EXPECT_EQ(tree.location_mapper(), 0);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 7);
     }
 
@@ -97,7 +97,7 @@ namespace {
         EXPECT_EQ(tree.width(), 4);
         EXPECT_EQ(tree.levels_in_tree(), 2);
         EXPECT_EQ(tree.levels_handled(), 3);
-        EXPECT_EQ(tree.location_mapper(), 0);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 3);
     }
 
@@ -107,7 +107,7 @@ namespace {
         EXPECT_EQ(tree.width(), 2);
         EXPECT_EQ(tree.levels_in_tree(), 1);
         EXPECT_EQ(tree.levels_handled(), 2);
-        EXPECT_EQ(tree.location_mapper(), 0);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 1);
     }
 
@@ -117,26 +117,26 @@ namespace {
         EXPECT_EQ(tree.width(), 1);
         EXPECT_EQ(tree.levels_in_tree(), 0);
         EXPECT_EQ(tree.levels_handled(), 1);
-        EXPECT_EQ(tree.location_mapper(), 0);
+        EXPECT_EQ(tree.base_level(), 0);
         EXPECT_EQ(tree.subkey_helper(), 0);
     }
 
     TEST(TraceTreeTest, DerivesFieldsFromWidthInvalid) {
         EXPECT_THROW(TraceLevel(11, 1), std::invalid_argument);
         EXPECT_THROW(TraceLevel(0, 1), std::invalid_argument);
-        EXPECT_THROW(TraceLevel(0, 1, StorageAreaType::Exact), std::invalid_argument);
-        EXPECT_THROW(TraceLevel(0, 1, StorageAreaType::Mid), std::invalid_argument);
-        EXPECT_THROW(TraceLevel(0, 1, StorageAreaType::Tail), std::invalid_argument);
-        EXPECT_THROW(TraceLevel(11, 1, StorageAreaType::Mid), std::invalid_argument);
-        EXPECT_THROW(TraceLevel(11, 1, StorageAreaType::Tail), std::invalid_argument);
+        EXPECT_THROW(TraceLevel(0, 1, 0, StorageAreaType::Exact), std::invalid_argument);
+        EXPECT_THROW(TraceLevel(0, 1, 0, StorageAreaType::Mid), std::invalid_argument);
+        EXPECT_THROW(TraceLevel(0, 1, 0, StorageAreaType::Tail), std::invalid_argument);
+        EXPECT_THROW(TraceLevel(11, 1, 0, StorageAreaType::Mid), std::invalid_argument);
+        EXPECT_THROW(TraceLevel(11, 1, 0, StorageAreaType::Tail), std::invalid_argument);
 
-        EXPECT_NO_THROW(TraceLevel(11, 1, StorageAreaType::Exact));
-        EXPECT_NO_THROW(TraceLevel(35, 1, StorageAreaType::Exact));
+        EXPECT_NO_THROW(TraceLevel(11, 1, 0, StorageAreaType::Exact));
+        EXPECT_NO_THROW(TraceLevel(35, 1, 0, StorageAreaType::Exact));
 
     }
 
     TEST(TraceTreeTest, ExactStorage) {
-        const TraceLevel tree{7, 1, StorageAreaType::Exact};
+        const TraceLevel tree{7, 1, 0, StorageAreaType::Exact};
 
         EXPECT_TRUE(tree.is_exact());
     }
@@ -148,19 +148,19 @@ namespace {
     }
 
     TEST(TraceTreeTest, ExactStorageIsDisabledByDefault2) {
-        const TraceLevel tree{7, 1, bloomrf::StorageAreaType::None};
+        const TraceLevel tree{7, 1, 0, bloomrf::StorageAreaType::None};
 
         EXPECT_FALSE(tree.is_exact());
     }
 
     TEST(TraceTreeTest, ExactStorageIsDisabledByDefault3) {
-        const TraceLevel tree{7, 1, bloomrf::StorageAreaType::Mid};
+        const TraceLevel tree{7, 1, 0, bloomrf::StorageAreaType::Mid};
 
         EXPECT_FALSE(tree.is_exact());
     }
 
     TEST(TraceTreeTest, ExactStorageIsDisabledByDefault4) {
-        const TraceLevel tree{7, 1, bloomrf::StorageAreaType::Tail};
+        const TraceLevel tree{7, 1, 0, bloomrf::StorageAreaType::Tail};
 
         EXPECT_FALSE(tree.is_exact());
     }
@@ -179,7 +179,7 @@ namespace {
 
     TEST(TraceTreeTest, RejectsInvalidArea) {
         EXPECT_THROW(
-            TraceLevel(7, 1, static_cast<bloomrf::StorageAreaType>(4)),
+            TraceLevel(7, 1, 0, static_cast<bloomrf::StorageAreaType>(4)),
             std::invalid_argument
         );
     }

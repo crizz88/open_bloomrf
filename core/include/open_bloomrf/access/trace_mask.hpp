@@ -62,6 +62,11 @@ namespace bloomrf {
             return std::forward<Self>(self).data_.visit(std::forward<Visitor>(vis));
         }
 
+        template <typename Visitor>
+        constexpr decltype(auto) visit(Visitor&& vis) const noexcept {
+            return std::visit(std::forward<Visitor>(vis), data_);
+        }
+
     private:
         std::variant<Word64, Word512> data_;
     };

@@ -23,6 +23,11 @@ namespace bloomrf {
 
     class PiecewiseMonotoneTraceMaskStrategy final : public TraceMaskStrategy {
     public:
+        static const PiecewiseMonotoneTraceMaskStrategy& default_instance() noexcept {
+            static constexpr PiecewiseMonotoneTraceMaskStrategy instance{};
+            return instance;
+        }
+
         [[nodiscard]] TraceMask mask_for(
             std::uint64_t key,
             std::uint8_t subword,

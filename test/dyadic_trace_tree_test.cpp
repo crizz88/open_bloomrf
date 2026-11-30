@@ -40,15 +40,15 @@ using bloomrf::TraceLevel;
 
 TEST(DyadicTraceTreeTest, StoresTopLevelAndLevels) {
     const std::vector<TraceLevel> levels{
-        {21, 1, StorageAreaType::Exact},
-        {2, 3, StorageAreaType::Mid},
-        {2, 2, StorageAreaType::Mid},
-        {4, 2, StorageAreaType::Mid},
-        {7, 1, StorageAreaType::Mid},
-        {7, 1, StorageAreaType::Mid},
-        {7, 1, StorageAreaType::Tail},
-        {7, 1, StorageAreaType::Tail},
-        {7, 1, StorageAreaType::Tail}
+        {21, 1, 64-21, StorageAreaType::Exact},
+        {2, 3, 64-23, StorageAreaType::Mid},
+        {2, 2, 64-25, StorageAreaType::Mid},
+        {4, 2, 64-29, StorageAreaType::Mid},
+        {7, 1, 64-36, StorageAreaType::Mid},
+        {7, 1, 64-43, StorageAreaType::Mid},
+        {7, 1, 64-50, StorageAreaType::Tail},
+        {7, 1, 64-57, StorageAreaType::Tail},
+        {7, 1, 0, StorageAreaType::Tail}
     };
 
     const DyadicTraceTree tree{
@@ -92,7 +92,7 @@ TEST(DyadicTraceTreeTest, RejectsEmptyLevelList) {
 
 TEST(DyadicTraceTreeTest, RejectsInvalidLevelIndex) {
     const std::vector<TraceLevel> levels{
-        TraceLevel{8, 1, StorageAreaType::None}
+        TraceLevel{8, 1, 0, StorageAreaType::None}
     };
 
     const DyadicTraceTree tree{
@@ -106,9 +106,9 @@ TEST(DyadicTraceTreeTest, RejectsInvalidLevelIndex) {
 
 TEST(DyadicTraceTreeTest, RegionsAreContiguous) {
     const std::vector<TraceLevel> levels{
-        TraceLevel{8, 1, StorageAreaType::Exact},
-        TraceLevel{7, 1, StorageAreaType::Mid},
-        TraceLevel{7, 1, StorageAreaType::Tail}
+        TraceLevel{8, 1, 14, StorageAreaType::Exact},
+        TraceLevel{7, 1, 7, StorageAreaType::Mid},
+        TraceLevel{7, 1, 0, StorageAreaType::Tail}
     };
 
     const DyadicTraceTree tree{

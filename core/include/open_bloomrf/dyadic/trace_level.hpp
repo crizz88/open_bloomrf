@@ -23,6 +23,7 @@ namespace bloomrf {
     public:
         TraceLevel(std::uint8_t height,
                   std::uint8_t hash_functions,
+                  std::uint8_t base_level = 0,
                   StorageAreaType area = StorageAreaType::None);
 
         /**
@@ -59,12 +60,11 @@ namespace bloomrf {
         }
 
         /**
-         * Result of hash functions is based on byte width (8-bit). Word-offsets require recalculation for
-         * different trace widths.
-         * @return Location mapper shifts
+         * TraceLevels are layers of a DyadicTraceTree. The level of the layer depends on the base level.
+         * @return Base level of TraceTree
          */
-        [[nodiscard]] constexpr std::uint8_t location_mapper() const noexcept {
-            return location_mapper_;
+        [[nodiscard]] constexpr std::uint8_t base_level() const noexcept {
+            return base_level_;
         }
 
         /**
@@ -104,7 +104,7 @@ namespace bloomrf {
         const std::uint8_t levels_in_tree_;
         const std::uint8_t n_levels_handled_;
         const std::uint8_t hash_functions_;
-        const std::uint8_t location_mapper_;
+        const std::uint8_t base_level_;
         const StorageAreaType area_;
 
 
@@ -115,7 +115,6 @@ namespace bloomrf {
             return static_cast<uint8_t>(height - 1);
         }
         [[nodiscard]] constexpr std::uint16_t compute_subkey_helper() const noexcept;
-        [[nodiscard]] constexpr std::uint8_t compute_location_mapper() const noexcept;
 
     };
 }
