@@ -30,7 +30,7 @@ namespace bloomrf {
             const auto width = level.width();
             const auto h_sub = level.subkey_helper();
 
-            return from_bit_index(h_sub - (key & h_sub) + subword * width, width);
+            return point_from_bit_index(h_sub - (key & h_sub) + subword * width, width);
         }
 
         [[nodiscard]] TraceMask mask_for(
@@ -38,7 +38,14 @@ namespace bloomrf {
             std::uint64_t rkey,
             std::uint8_t subword,
             const TraceLevel& level) const noexcept override {
-            return {0};
+            const auto width = level.width();
+            const auto h_sub = level.subkey_helper();
+
+            if (lkey == rkey)
+                return point_from_bit_index(h_sub - (lkey & h_sub) + subword * width, width);
+
+            return range_from_bit_index(h_sub - (rkey & h_sub) + subword * width,
+                h_sub - (lkey & h_sub) + subword * width, width);
         }
     };
 

@@ -9,18 +9,23 @@
  * This project is not licensed for redistribution or commercial use.
  *
  */
+#include <bits/fs_fwd.h>
 #include <gtest/gtest.h>
 
 #include <open_bloomrf/access/trace_mask_strategy.hpp>
 #include <open_bloomrf/storage/bit_array.hpp>
 
 #include "open_bloomrf/access/piecewise_monotone_trace_mask_strategy.hpp"
+#include "open_bloomrf/access/reverse_piecewise_monotone_mask_strategy.hpp"
 #include "open_bloomrf/dyadic/dyadic_trace_tree.hpp"
 
 namespace {
     using bloomrf::TraceMask;
     using bloomrf::TraceMaskStrategy;
     using bloomrf::BitArray;
+    using bloomrf::TraceLevel;
+    using bloomrf::PiecewiseMonotoneTraceMaskStrategy;
+    using bloomrf::DyadicTraceTree;
 
     TEST(TraceMaskTest, Construct64) {
         const auto mask1 = TraceMask({0ULL});
@@ -71,9 +76,6 @@ namespace {
 
     }
     TEST(TraceMaskTest, CreateTraceStrategy) {
-        using bloomrf::TraceLevel;
-        using bloomrf::PiecewiseMonotoneTraceMaskStrategy;
-        using bloomrf::DyadicTraceTree;
         constexpr uint64_t key = 23;
         const auto strategy = PiecewiseMonotoneTraceMaskStrategy();
         std::vector<TraceLevel> levels;
@@ -106,4 +108,132 @@ namespace {
         EXPECT_EQ(mask[3].word(), 1);
 
     }
+
+    TEST(TraceMaskTest, CreatePointFromRange) {
+        constexpr uint64_t key = 23;
+        const auto strategy = PiecewiseMonotoneTraceMaskStrategy();
+        std::vector<TraceLevel> levels;
+        for (int i = 0; i < 4; ++i) {
+            levels.emplace_back(3,1);
+        }
+
+        const auto dtt = DyadicTraceTree(levels, bloomrf::StorageLayout::flat(1024));
+
+        std::vector<TraceMask> pmask;
+        for (int i = 0; i < 4; ++i) {
+            pmask.emplace_back(strategy.mask_for((key>>(i*4)), 0 /*comes from hash*/, dtt.levels()[i]));
+        }
+
+        std::vector<TraceMask> rmask;
+        for (int i = 0; i < 4; ++i) {
+            rmask.emplace_back(strategy.mask_for((key>>(i*4)), (key>>(i*4)), 0 /*comes from hash*/, dtt.levels()[i]));
+        }
+
+        for (int i = 0; i < 4; ++i) {
+            EXPECT_EQ(pmask[i].word(), rmask[i].word());
+        }
+
+    }
+
+    TEST(TraceMaskTest, CompareRangeMask) {
+        constexpr uint64_t lkey = 22, rkey = 23;
+        const auto strategy = PiecewiseMonotoneTraceMaskStrategy();
+        const TraceLevel level(3, 1);
+
+        const auto mask = strategy.mask_for(lkey, rkey, 0, level);
+
+        EXPECT_EQ(std::popcount(mask.word()), 2);
+        EXPECT_EQ(mask.word(), 0b1100);
+
+    }
+    TEST(TraceMaskTest, CompareRangeMask4) {
+        constexpr uint64_t lkey = 20, rkey = 23;
+        const auto strategy = PiecewiseMonotoneTraceMaskStrategy();
+        const TraceLevel level(3, 1);
+        const auto mask = strategy.mask_for(lkey, rkey, 0, level);
+
+        EXPECT_EQ(std::popcount(mask.word()), 4);
+        EXPECT_EQ(mask.word(), 0b1111);
+
+    }
+
+    TEST(TraceMaskTest, CompareRangeMaskReverse) {
+        constexpr uint64_t lkey = 22, rkey = 23;
+        const auto strategy = bloomrf::ReversePiecewiseMonotoneTraceMaskStrategy();
+
+        const TraceLevel level(3, 1);
+
+        const auto mask = strategy.mask_for(lkey, rkey, 0, level);
+
+        EXPECT_EQ(std::popcount(mask.word()), 2);
+        EXPECT_EQ(mask.word(), 0b11);
+
+    }
+
+    TEST(TraceMaskTest, FullWord64RangeMask) {
+        const auto strategy = PiecewiseMonotoneTraceMaskStrategy();
+        const TraceLevel level(7, 1);
+
+        const auto mask = strategy.mask_for(0, 63, 0, level);
+        EXPECT_EQ(mask.word_count(), 1);
+        EXPECT_EQ(mask.word(), ~std::uint64_t{0});
+        EXPECT_EQ(std::popcount(mask.word()), 64);
+    }
+
+    TEST(TraceMaskTest, FullWord512RangeMask) {
+        const auto strategy = PiecewiseMonotoneTraceMaskStrategy();
+        const TraceLevel level(10, 1);
+
+        const auto mask = strategy.mask_for(0, 511, 0, level);
+
+        EXPECT_EQ(mask.word_count(), 8);
+        for (std::size_t w = 0; w < 8; ++w) {
+            EXPECT_EQ(mask.word(w), ~std::uint64_t{0});
+        }
+    }
+
+    TEST(TraceMaskTest, CacheLineCrossWordRangeMask) {
+        const auto strategy = PiecewiseMonotoneTraceMaskStrategy();
+        const TraceLevel level(10, 1);
+
+        const auto mask = strategy.mask_for(60, 130, 0, level);
+
+        EXPECT_EQ(mask.word_count(), 8);
+        EXPECT_EQ(mask.word(0), 0xF000'0000'0000'0000ULL);
+        EXPECT_EQ(mask.word(1), ~std::uint64_t{0});
+        EXPECT_EQ(mask.word(2), 0b111ULL);
+        for (std::size_t w = 3; w < 8; ++w) {
+            EXPECT_EQ(mask.word(w), 0ULL);
+        }
+    }
+
+    TEST(TraceMaskTest, SubwordSlotSelection) {
+        const auto strategy = PiecewiseMonotoneTraceMaskStrategy();
+        const auto rev_strategy = bloomrf::ReversePiecewiseMonotoneTraceMaskStrategy();
+
+        const TraceLevel nibble_level(3, 1); // width = 4, h_sub = 3
+        const auto pmask_nibble = strategy.mask_for(2, 15, nibble_level); // Bit 2 + 60 = 62
+        EXPECT_EQ(pmask_nibble.word(), std::uint64_t{1} << 62);
+
+        const TraceLevel byte_level(4, 1); // width = 8, h_sub = 7
+        const auto rmask_byte = strategy.mask_for(2, 3, 3, byte_level);
+        EXPECT_EQ(rmask_byte.word(), std::uint64_t{0b1100} << 24);
+
+        const auto rev_byte = rev_strategy.mask_for(2, 3, 3, byte_level);
+        EXPECT_EQ(rev_byte.word(), std::uint64_t{0b0011'0000} << 24);
+
+        const TraceLevel word32_level(6, 1); // width = 32, h_sub = 31
+        const auto rmask_32 = strategy.mask_for(0, 31, 1, word32_level);
+        EXPECT_EQ(rmask_32.word(), 0xFFFF'FFFF'0000'0000ULL);
+
+        const TraceLevel word128_level(8, 1); // width = 128
+        const auto rmask_128 = strategy.mask_for(112, 125, 3, word128_level);
+
+        for (std::size_t w = 0; w < 7; ++w) {
+            EXPECT_EQ(rmask_128.words()[w], 0x0ULL);
+        }
+        EXPECT_EQ(rmask_128.words()[7], 0x3FFF'0000'0000'0000ULL);
+
+    }
+
 }

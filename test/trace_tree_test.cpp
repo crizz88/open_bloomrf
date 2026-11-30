@@ -188,7 +188,7 @@ namespace {
         const TraceLevel tree{7, 1};
         const auto text = tree.to_string();
 
-        std::cout << text << std::endl;
+        //std::cout << text << std::endl;
 
         EXPECT_NE(text.find("width:            64"), std::string::npos);
         EXPECT_NE(text.find("area"), std::string::npos);
