@@ -19,72 +19,117 @@
 namespace bloomrf {
     namespace {
 
-    TEST(TraceAccessorTest, SingleWord64ProbeLocationAndMask) {
-        // width = 8 -> 8 Slots per 64-Bit-Word, 64 Slots per 512-Bit-Cacheline-Block
-        const TraceLevel level(4, 1); // width = 8
-        const TraceAccessor accessor(/*base_block_index=*/2, /*slot_count=*/128, level);
+        TEST(TraceAccessorTest, SingleWord64ProbeLocationAndMask) {
+            // width = 8 -> 8 Slots per 64-Bit-Word, 64 Slots per 512-Bit-Cacheline-Block
+            const TraceLevel level(4, 1); // width = 8
+            const TraceAccessor accessor(/*base_block_index=*/2, /*slot_count=*/128, level);
 
-        // hash = 75 -> slot = 75 % 128 = 75
-        // total_word = 75 / 8 = 9 -> block_offset = 9 >> 3 = 1 -> block_index = 2 + 1 = 3
-        // word_index = 9 & 7 = 1, subword = 75 % 8 = 3 (Offset = 3 * 8 = 24)
-        // key_prefix = 5 (5 & 7 = 5) -> bitshift = 5 + 24 = 29
-        const auto p = accessor.probe(/*key_prefix=*/5, /*hash=*/75);
+            // hash = 75 -> slot = 75 % 128 = 75
+            // total_word = 75 / 8 = 9 -> block_offset = 9 >> 3 = 1 -> block_index = 2 + 1 = 3
+            // word_index = 9 & 7 = 1, subword = 75 % 8 = 3 (Offset = 3 * 8 = 24)
+            // key_prefix = 5 (5 & 7 = 5) -> bitshift = 5 + 24 = 29
+            const auto p = accessor.probe(/*key_prefix=*/5, /*hash=*/75);
 
-        EXPECT_EQ(p.block_index, 3);
-        EXPECT_EQ(p.word_index, 1);
-        EXPECT_EQ(p.mask.word_count(), 1);
-        EXPECT_EQ(p.mask.word(), std::uint64_t{1} << 29);
-    }
+            EXPECT_EQ(p.block_index, 3);
+            EXPECT_EQ(p.word_index, 1);
+            EXPECT_EQ(p.mask.word_count(), 1);
+            EXPECT_EQ(p.mask.word(), std::uint64_t{1} << 29);
+        }
 
-    TEST(TraceAccessorTest, SubCacheLine128ProbeLocationAndMask) {
-        // width = 128 -> 4 Slots pro 512-Bit-Cacheline-Block
-        const TraceLevel level(8, 1); // width = 128
-        const TraceAccessor accessor(/*base_block_index=*/5, /*slot_count=*/16, level);
+        TEST(TraceAccessorTest, SubCacheLine128ProbeLocationAndMask) {
+            // width = 128 -> 4 Slots pro 512-Bit-Cacheline-Block
+            const TraceLevel level(8, 1); // width = 128
+            const TraceAccessor accessor(/*base_block_index=*/5, /*slot_count=*/16, level);
 
-        // hash = 11 -> slot = 11 % 16 = 11
-        // total_word = 11 / 4 = 2 -> block_index = 5 + 2 = 7
-        // subword = 11 % 4 = 3 (Offset = 3 * 128 = 384 -> Word 6 im Block)
-        // key_prefix = 2 -> Bit 386 -> Word 6, Bit 2 (0b100)
-        const auto p = accessor.probe(/*key_prefix=*/2, /*hash=*/11);
+            // hash = 11 -> slot = 11 % 16 = 11
+            // total_word = 11 / 4 = 2 -> block_index = 5 + 2 = 7
+            // subword = 11 % 4 = 3 (Offset = 3 * 128 = 384 -> Word 6 im Block)
+            // key_prefix = 2 -> Bit 386 -> Word 6, Bit 2 (0b100)
+            const auto p = accessor.probe(/*key_prefix=*/2, /*hash=*/11);
 
-        EXPECT_EQ(p.block_index, 7);
-        EXPECT_EQ(p.word_index, 0);
-        EXPECT_EQ(p.mask.word_count(), 8);
-        EXPECT_EQ(p.mask.word(6), std::uint64_t{1} << 2);
-    }
+            EXPECT_EQ(p.block_index, 7);
+            EXPECT_EQ(p.word_index, 0);
+            EXPECT_EQ(p.mask.word_count(), 8);
+            EXPECT_EQ(p.mask.word(6), std::uint64_t{1} << 2);
+        }
 
-    TEST(DyadicTraceTreeAccessorTest, InsertAndPointQueryEndToEnd) {
+        TEST(DyadicTraceTreeAccessorTest, InsertAndPointQueryEndToEnd) {
 
-        const auto key1 = EncodedKey(static_cast<std::uint64_t>(42));
-        const auto key2 = EncodedKey(static_cast<std::uint64_t>(1337));
-        const auto key3 = EncodedKey(static_cast<std::uint64_t>(999'999));
+            const auto key1 = EncodedKey(static_cast<std::uint64_t>(42));
+            const auto key2 = EncodedKey(static_cast<std::uint64_t>(1337));
+            const auto key3 = EncodedKey(static_cast<std::uint64_t>(999'999));
 
-        std::vector<TraceLevel> levels;
-        levels.emplace_back(3, 2); // 2 Hash-Funktionen
-        levels.emplace_back(4, 2); // 2 Hash-Funktionen
-        levels.emplace_back(7, 1); // 1 Hash-Funktion
+            std::vector<TraceLevel> levels;
+            levels.emplace_back(3, 2, 11); // 2 Hashes
+            levels.emplace_back(4, 2, 7); // 2 hashes
+            levels.emplace_back(7, 1); // 1 hash, 0 base
 
-        const DyadicTraceTree dtt(levels, StorageLayout::flat(4096));
-        BitArray storage(4096);
-        const DyadicTraceTreeAccessor accessor(dtt);
+            const DyadicTraceTree dtt(levels, StorageLayout::flat(4096));
+            BitArray storage(4096);
+            const DyadicTraceTreeAccessor accessor(dtt);
 
-        // Empty Test
-        EXPECT_FALSE(accessor.contains(key1, storage));
+            // Empty Test
+            EXPECT_FALSE(accessor.contains(key1, storage));
 
-        // Keys insert (Single-Threaded & Concurrent)
-        accessor.insert(key1, storage);
-        accessor.insert(key2, storage);
-        accessor.insert_concurrent(key3, storage);
+            // Keys insert (Single-Threaded & Concurrent)
+            accessor.insert(key1, storage);
+            accessor.insert(key2, storage);
+            accessor.insert_concurrent(key3, storage);
 
-        // Zero False Negatives
-        EXPECT_TRUE(accessor.contains(key1, storage));
-        EXPECT_TRUE(accessor.contains(key2, storage));
-        EXPECT_TRUE(accessor.contains(key3, storage));
+            // Zero False Negatives
+            EXPECT_TRUE(accessor.contains(key1, storage));
+            EXPECT_TRUE(accessor.contains(key2, storage));
+            EXPECT_TRUE(accessor.contains(key3, storage));
 
-        // True Negatives
-        EXPECT_FALSE(accessor.contains(EncodedKey(static_cast<uint64_t>(43)), storage));
-        EXPECT_FALSE(accessor.contains(EncodedKey(static_cast<uint64_t>(123'456)), storage));
-    }
+            // True Negatives
+            EXPECT_FALSE(accessor.contains(EncodedKey(static_cast<uint64_t>(43)), storage));
+            EXPECT_FALSE(accessor.contains(EncodedKey(static_cast<uint64_t>(123'456)), storage));
+        }
+
+        TEST(DyadicTraceTreeAccessorTest, InsertAndPointQueryComplex) {
+
+            const auto key1 = EncodedKey(static_cast<std::uint64_t>(42));
+            const auto key2 = EncodedKey(static_cast<std::uint64_t>(1337));
+            const auto key3 = EncodedKey(static_cast<std::uint64_t>(999'999));
+
+            const std::vector<TraceLevel> levels{
+                {10, 1, 43, StorageAreaType::Exact},
+                {2, 3, 41, StorageAreaType::Mid},
+                {2, 2, 39, StorageAreaType::Mid},
+                {4, 2, 35, StorageAreaType::Mid},
+                {7, 1, 28, StorageAreaType::Mid},
+                {7, 1, 21, StorageAreaType::Mid},
+                {7, 1, 14, StorageAreaType::Tail},
+                {7, 1, 7, StorageAreaType::Tail},
+                {7, 1, 0, StorageAreaType::Tail}
+            };
+
+            const DyadicTraceTree dtt{
+                levels,
+                StorageLayout::segmented(1ULL << 19, 1ULL << (21 - 3), 1ULL << 17)
+            };
+
+            BitArray storage(1ULL << 19);
+            const DyadicTraceTreeAccessor accessor(dtt);
+
+            // Empty Test
+            EXPECT_FALSE(accessor.contains(key1, storage));
+
+            // Keys insert (Single-Threaded & Concurrent)
+            accessor.insert(key1, storage);
+            accessor.insert(key2, storage);
+            accessor.insert_concurrent(key3, storage);
+
+            // Zero False Negatives
+            EXPECT_TRUE(accessor.contains(key1, storage));
+            EXPECT_TRUE(accessor.contains(key2, storage));
+            EXPECT_TRUE(accessor.contains(key3, storage));
+
+            // True Negatives
+            EXPECT_FALSE(accessor.contains(EncodedKey(static_cast<uint64_t>(43)), storage));
+            EXPECT_FALSE(accessor.contains(EncodedKey(static_cast<uint64_t>(123'456)), storage));
+        }
+
 
     } // namespace
 } // namespace bloomrf

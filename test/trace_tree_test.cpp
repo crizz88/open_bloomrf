@@ -130,8 +130,8 @@ namespace {
         EXPECT_THROW(TraceLevel(11, 1, 0, StorageAreaType::Mid), std::invalid_argument);
         EXPECT_THROW(TraceLevel(11, 1, 0, StorageAreaType::Tail), std::invalid_argument);
 
-        EXPECT_NO_THROW(TraceLevel(11, 1, 0, StorageAreaType::Exact));
-        EXPECT_NO_THROW(TraceLevel(35, 1, 0, StorageAreaType::Exact));
+        EXPECT_THROW(TraceLevel(11, 1, 0, StorageAreaType::Exact), std::invalid_argument);
+        EXPECT_THROW(TraceLevel(35, 1, 0, StorageAreaType::Exact), std::invalid_argument);
 
     }
 

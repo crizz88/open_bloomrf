@@ -36,7 +36,7 @@ namespace bloomrf {
           area_{area}
     {
         if (height < 1 || height > 10) {
-            if (area != StorageAreaType::Exact || height < 1)
+            //if (area != StorageAreaType::Exact || height < 1)
                 throw std::invalid_argument("TraceTree height must be in [1, 10]");
         }
         if (hash_functions == 0) {

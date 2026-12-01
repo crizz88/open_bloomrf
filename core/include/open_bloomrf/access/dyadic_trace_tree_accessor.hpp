@@ -20,7 +20,6 @@
 #include <cstdint>
 #include <ranges>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 #include "open_bloomrf/access/encoded_key.hpp"
@@ -40,53 +39,50 @@ public:
             const auto base_block = region.byte_offset() / 64;
             const auto slot_count = region.byte_length() * 8 / layer.width();
             const auto prefix_shift = layer.base_level() + layer.levels_handled();
-            for (int j = layer.hash_functions(); j > 0 ; --j) {
-                const std::size_t idx = accessors_.size();
+            for (int j = layer.hash_functions(); j > 0 ; --j, ++n_probes) {
+                const std::size_t idx = n_probes;
                 assert(idx < kMaxInlineProbes);
                 seeds_[idx] = seed_for(i,j);
                 prefix_shifts_[idx] = prefix_shift;
                 key_shifts_[idx] = layer.base_level();
-
-                accessors_.emplace_back(base_block, slot_count, layer);
+                hash_mix_masks_[idx] = layer.is_exact() ? std::uint64_t{0} : ~std::uint64_t{0};
+                std::construct_at(&accessors_[idx], base_block, slot_count, layer);
             }
         }
-        assert(accessors_.size() <= kMaxInlineProbes);
+        assert(n_probes <= kMaxInlineProbes);
     }
 
     void insert(EncodedKey key, BitArray& storage) const noexcept {
         const auto probes = build_point_probes(key.key());
-        const std::size_t count = accessors_.size();
 
-        for (std::size_t i = 0; i < count; ++i) {
+        for (std::size_t i = 0; i < n_probes; ++i) {
             prefetch_block<true>(storage, probes[i].block_index);
         }
-        for (std::size_t i = 0; i < count; ++i) {
+        for (std::size_t i = 0; i < n_probes; ++i) {
             apply_probe<false>(storage, probes[i]);
         }
     }
 
     void insert_concurrent(EncodedKey key, BitArray& storage) const noexcept {
         const auto probes = build_point_probes(key.key());
-        const std::size_t count = accessors_.size();
 
-        for (std::size_t i = 0; i < count; ++i) {
+        for (std::size_t i = 0; i < n_probes; ++i) {
             prefetch_block<true>(storage, probes[i].block_index);
         }
-        for (std::size_t i = 0; i < count; ++i) {
+        for (std::size_t i = 0; i < n_probes; ++i) {
             apply_probe<true>(storage, probes[i]);
         }
     }
 
     [[nodiscard]] bool contains(EncodedKey key, const BitArray& storage) const noexcept {
         const auto probes = build_point_probes(key.key());
-        const std::size_t count = accessors_.size();
 
-        for (std::size_t i = 0; i < count; ++i) {
+        for (std::size_t i = 0; i < n_probes; ++i) {
             prefetch_block<false>(storage, probes[i].block_index);
         }
 
         bool all_hit = true;
-        for (std::size_t i = 0; i < count; ++i) {
+        for (std::size_t i = 0; i < n_probes; ++i) {
             all_hit &= check_probe(storage, probes[i]);
         }
         return all_hit;
@@ -97,13 +93,12 @@ private:
 
     [[nodiscard]] ProbeBatch build_point_probes(std::uint64_t key) const noexcept {
         ProbeBatch probes{};
-        const std::size_t count = accessors_.size();
 
         std::array<std::uint64_t, kMaxInlineProbes> hashes{};
         compute_hashes(key, hashes);
 
 #pragma omp simd
-        for (std::size_t i = 0; i < count; ++i) {
+        for (std::size_t i = 0; i < n_probes; ++i) {
             probes[i] = accessors_[i].probe(key>>key_shifts_[i], hashes[i]);
         }
 
@@ -113,6 +108,9 @@ private:
     alignas(64) std::array<std::uint64_t, kMaxInlineProbes> seeds_{};
     alignas(64) std::array<std::uint16_t, kMaxInlineProbes> prefix_shifts_{};
     alignas(64) std::array<std::uint16_t, kMaxInlineProbes> key_shifts_{};
+    alignas(64) std::array<std::uint64_t, kMaxInlineProbes> hash_mix_masks_{};
+    alignas(64) std::array<TraceAccessor, kMaxInlineProbes> accessors_{};
+    std::uint64_t n_probes = 0;
 
     [[nodiscard]] static constexpr std::uint64_t seed_for(
     std::size_t layer_idx,
@@ -126,12 +124,13 @@ private:
 
     void compute_hashes(std::uint64_t key, std::span<std::uint64_t, kMaxInlineProbes> out) const noexcept {
 #pragma omp simd
-        for (std::size_t i = 0; i < kMaxInlineProbes; ++i) {
-            std::uint64_t h = (key >> prefix_shifts_[i]) ^ seeds_[i];
+        for (std::size_t i = 0; i < n_probes; ++i) {
+            const std::uint64_t prefix = key >> prefix_shifts_[i];
+            std::uint64_t h = prefix ^ seeds_[i];
             h ^= h >> 33;
             h *= 0xff51afd7ed558ccdULL;
             h ^= h >> 33;
-            out[i] = h;
+            out[i] = prefix ^ ((h ^ prefix) & hash_mix_masks_[i]);
         }
     }
 
@@ -180,8 +179,6 @@ private:
             }
         });
     }
-
-    std::vector<TraceAccessor> accessors_;
 };
 
 } // namespace bloomrf

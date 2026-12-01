@@ -40,23 +40,23 @@ using bloomrf::TraceLevel;
 
 TEST(DyadicTraceTreeTest, StoresTopLevelAndLevels) {
     const std::vector<TraceLevel> levels{
-        {21, 1, 64-21, StorageAreaType::Exact},
-        {2, 3, 64-23, StorageAreaType::Mid},
-        {2, 2, 64-25, StorageAreaType::Mid},
-        {4, 2, 64-29, StorageAreaType::Mid},
-        {7, 1, 64-36, StorageAreaType::Mid},
-        {7, 1, 64-43, StorageAreaType::Mid},
-        {7, 1, 64-50, StorageAreaType::Tail},
-        {7, 1, 64-57, StorageAreaType::Tail},
+        {10, 1, 43, StorageAreaType::Exact},
+        {2, 3, 41, StorageAreaType::Mid},
+        {2, 2, 39, StorageAreaType::Mid},
+        {4, 2, 35, StorageAreaType::Mid},
+        {7, 1, 28, StorageAreaType::Mid},
+        {7, 1, 21, StorageAreaType::Mid},
+        {7, 1, 14, StorageAreaType::Tail},
+        {7, 1, 7, StorageAreaType::Tail},
         {7, 1, 0, StorageAreaType::Tail}
     };
 
     const DyadicTraceTree tree{
         levels,
-        StorageLayout::segmented(1024, 512, 448)
+        StorageLayout::segmented(1ULL << 19, 1ULL << (21 - 3), 1ULL << 17)
     };
 
-    EXPECT_EQ(tree.top_level(), 64);
+    EXPECT_EQ(tree.top_level(), 53);
     EXPECT_EQ(tree.levels().size(), levels.size());
     EXPECT_EQ(tree.level(5).width(), 64);
     EXPECT_EQ(tree.level(0).area(), StorageAreaType::Exact);
@@ -69,16 +69,16 @@ TEST(DyadicTraceTreeTest, StoresTopLevelAndLevels) {
     const auto tail = tree.region_for(8);
 
     EXPECT_EQ(exact.byte_offset(), 0);
-    EXPECT_EQ(exact.byte_length(), 512);
-    EXPECT_EQ(exact.end_byte(), 512);
+    EXPECT_EQ(exact.byte_length(), 1ULL << 18);
+    EXPECT_EQ(exact.end_byte(), 1ULL << 18);
 
-    EXPECT_EQ(mid.byte_offset(), 512);
-    EXPECT_EQ(mid.byte_length(), 448);
-    EXPECT_EQ(mid.end_byte(), 960);
+    EXPECT_EQ(mid.byte_offset(), 1ULL << 18);
+    EXPECT_EQ(mid.byte_length(), 1ULL << 17);
+    EXPECT_EQ(mid.end_byte(), (1ULL << 18) | (1ULL << 17));
 
-    EXPECT_EQ(tail.byte_offset(), 960);
-    EXPECT_EQ(tail.byte_length(), 64);
-    EXPECT_EQ(tail.end_byte(), 1024);
+    EXPECT_EQ(tail.byte_offset(), (1ULL << 18) | (1ULL << 17));
+    EXPECT_EQ(tail.byte_length(), 1ULL << 17);
+    EXPECT_EQ(tail.end_byte(), 1ULL << 19);
 }
 
 TEST(DyadicTraceTreeTest, RejectsEmptyLevelList) {
@@ -106,14 +106,14 @@ TEST(DyadicTraceTreeTest, RejectsInvalidLevelIndex) {
 
 TEST(DyadicTraceTreeTest, RegionsAreContiguous) {
     const std::vector<TraceLevel> levels{
-        TraceLevel{8, 1, 14, StorageAreaType::Exact},
+        TraceLevel{10, 1, 43, StorageAreaType::Exact},
         TraceLevel{7, 1, 7, StorageAreaType::Mid},
         TraceLevel{7, 1, 0, StorageAreaType::Tail}
     };
 
     const DyadicTraceTree tree{
         levels,
-        StorageLayout::segmented(1024, 512, 448)
+        StorageLayout::segmented(1ULL << 19, 1ULL << (21 - 3), 1ULL << 17)
     };
 
     const auto exact = tree.region_for(0);
@@ -122,7 +122,7 @@ TEST(DyadicTraceTreeTest, RegionsAreContiguous) {
 
     EXPECT_EQ(exact.end_byte(), mid.byte_offset());
     EXPECT_EQ(mid.end_byte(), tail.byte_offset());
-    EXPECT_EQ(tail.end_byte(), 1024);
+    EXPECT_EQ(tail.end_byte(), 1ULL << 19);
 }
 
 } // namespace

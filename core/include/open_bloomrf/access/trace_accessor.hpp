@@ -15,7 +15,6 @@
 #include <cstdint>
 
 #include "open_bloomrf/access/piecewise_monotone_trace_mask_strategy.hpp"
-#include "open_bloomrf/access/encoded_key.hpp"
 #include "open_bloomrf/access/trace_mask.hpp"
 #include "open_bloomrf/access/trace_mask_strategy.hpp"
 #include "open_bloomrf/dyadic/trace_level.hpp"
@@ -30,6 +29,13 @@ struct TraceProbe {
 
 class TraceAccessor {
 public:
+    constexpr TraceAccessor() noexcept :
+    base_block_index_{0},
+    slot_count_{0},
+    layer_{1, 1},
+    strategy_{&PiecewiseMonotoneTraceMaskStrategy::default_instance()}
+    {}
+
     constexpr TraceAccessor(
         std::size_t base_block_index,
         std::size_t slot_count,
@@ -38,7 +44,7 @@ public:
         : base_block_index_{base_block_index}
         , slot_count_{slot_count}
         , layer_{layer}
-        , strategy_{strategy}
+        , strategy_{&strategy}
     {}
 
     [[nodiscard]] TraceProbe probe(
@@ -55,13 +61,13 @@ public:
             return {
                 .block_index = base_block_index_ + (total_word >> 3),
                 .word_index  = static_cast<std::uint8_t>(total_word & 7),
-                .mask        = strategy_.mask_for(key_prefix, subword, layer_)
+                .mask        = strategy_->mask_for(key_prefix, subword, layer_)
             };
         }
         return {
             .block_index = base_block_index_ + total_word,
             .word_index  = 0,
-            .mask        = strategy_.mask_for(key_prefix, subword, layer_)
+            .mask        = strategy_->mask_for(key_prefix, subword, layer_)
         };
     }
 
@@ -80,14 +86,14 @@ public:
             return {
                 .block_index = base_block_index_ + (total_word >> 3),
                 .word_index  = static_cast<std::uint8_t>(total_word & 7),
-                .mask        = strategy_.mask_for(l_prefix, r_prefix, subword, layer_)
+                .mask        = strategy_->mask_for(l_prefix, r_prefix, subword, layer_)
             };
         }
 
         return {
             .block_index = base_block_index_ + total_word,
             .word_index  = 0,
-            .mask        = strategy_.mask_for(l_prefix, r_prefix, subword, layer_)
+            .mask        = strategy_->mask_for(l_prefix, r_prefix, subword, layer_)
         };
     }
 
@@ -95,7 +101,7 @@ private:
     std::size_t base_block_index_;
     std::size_t slot_count_;
     TraceLevel layer_;
-    const TraceMaskStrategy& strategy_;
+    const TraceMaskStrategy* strategy_;
 };
 
 } // namespace bloomrf

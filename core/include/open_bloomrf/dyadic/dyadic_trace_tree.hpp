@@ -12,6 +12,7 @@
 #include <numeric>
 #include <span>
 #include <vector>
+#include <iostream>
 
 #include "open_bloomrf/storage/storage_layout.hpp"
 #include "trace_level.hpp"
@@ -28,6 +29,14 @@ namespace bloomrf {
               layout_{layout} {
             if (layers_.empty()) {
                 throw std::invalid_argument("empty level");
+            }
+            if (layers_[0].is_exact()) {
+                const std::uint8_t prefix_bits = 64 - layers_[0].base_level();
+                const std::size_t available_bits = region_for(0).byte_length() * 8;
+
+                if ((std::size_t{1} << prefix_bits) != available_bits) {
+                    std::cout << "Exact Layer is overlapped or wasted." << std::endl;
+                }
             }
         }
 
