@@ -131,5 +131,51 @@ namespace bloomrf {
         }
 
 
+        TEST(DyadicTraceTreeAccessorTest, RangeQueryPhase1SharedPrefixAndSplitLayer) {
+            std::vector<TraceLevel> levels;
+            levels.emplace_back(4, 2, 12);
+            levels.emplace_back(4, 2, 8);
+            levels.emplace_back(8, 2, 0);
+
+            const DyadicTraceTree dtt(levels, StorageLayout::flat(4096));
+            BitArray storage(4096);
+            const DyadicTraceTreeAccessor accessor(dtt);
+            accessor.insert(EncodedKey(static_cast<std::uint64_t>(42)), storage);
+            accessor.insert(EncodedKey(static_cast<std::uint64_t>(500)), storage);
+
+            // 1. degenerated range probe on points
+            EXPECT_TRUE(accessor.contains_range(
+                EncodedKey(static_cast<std::uint64_t>(42)),
+                EncodedKey(static_cast<std::uint64_t>(42)),
+                storage));
+            EXPECT_FALSE(accessor.contains_range(
+                EncodedKey(static_cast<std::uint64_t>(43)),
+                EncodedKey(static_cast<std::uint64_t>(43)),
+                storage));
+
+            // 2. short range in lowest layer trace with hit
+            EXPECT_TRUE(accessor.contains_range(
+                EncodedKey(static_cast<std::uint64_t>(40)),
+                EncodedKey(static_cast<std::uint64_t>(45)),
+                storage));
+
+            // 3. short range in lowest layer trace without hit
+            EXPECT_FALSE(accessor.contains_range(
+                EncodedKey(static_cast<std::uint64_t>(60)),
+                EncodedKey(static_cast<std::uint64_t>(63)),
+                storage));
+
+            // 4. Top-Down-Pruning on Mid-Layer:
+            EXPECT_FALSE(accessor.contains_range(
+                EncodedKey(static_cast<std::uint64_t>(200)),
+                EncodedKey(static_cast<std::uint64_t>(205)),
+                storage));
+            EXPECT_TRUE(accessor.contains_range(
+                EncodedKey(static_cast<std::uint64_t>(496)),
+                EncodedKey(static_cast<std::uint64_t>(503)),
+                storage));
+        }
+
+
     } // namespace
 } // namespace bloomrf
