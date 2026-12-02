@@ -16,7 +16,6 @@
 
 #include "open_bloomrf/access/piecewise_monotone_trace_mask_strategy.hpp"
 #include "open_bloomrf/access/trace_mask.hpp"
-#include "open_bloomrf/access/trace_mask_strategy.hpp"
 #include "open_bloomrf/dyadic/trace_level.hpp"
 
 namespace bloomrf {
@@ -26,6 +25,8 @@ struct TraceProbe {
     std::uint8_t word_index{0};  // Word-Index in CacheLineBlock [0..7]  (word access only)
     TraceMask    mask{std::uint64_t{0}};
 };
+
+
 
 class TraceAccessor {
 public:

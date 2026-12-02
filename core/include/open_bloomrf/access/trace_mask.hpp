@@ -57,11 +57,6 @@ namespace bloomrf {
             return this->words().size();
         }
 
-        template <typename Self, typename Visitor>
-        constexpr decltype(auto) visit(this Self&& self, Visitor&& vis) {
-            return std::forward<Self>(self).data_.visit(std::forward<Visitor>(vis));
-        }
-
         template <typename Visitor>
         constexpr decltype(auto) visit(Visitor&& vis) const noexcept {
             return std::visit(std::forward<Visitor>(vis), data_);

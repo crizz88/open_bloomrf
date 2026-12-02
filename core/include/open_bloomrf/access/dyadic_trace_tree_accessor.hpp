@@ -46,7 +46,7 @@ public:
                 prefix_shifts_[idx] = prefix_shift;
                 key_shifts_[idx] = layer.base_level();
                 hash_mix_masks_[idx] = layer.is_exact() ? std::uint64_t{0} : ~std::uint64_t{0};
-                std::construct_at(&accessors_[idx], base_block, slot_count, layer);
+                accessors_[idx] = {base_block, slot_count, layer};
             }
         }
         assert(n_probes <= kMaxInlineProbes);

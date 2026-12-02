@@ -9,7 +9,7 @@
  * This project is not licensed for redistribution or commercial use.
  *
  */
-#include <bits/fs_fwd.h>
+
 #include <gtest/gtest.h>
 
 #include <open_bloomrf/access/trace_mask_strategy.hpp>
@@ -28,8 +28,8 @@ namespace {
     using bloomrf::DyadicTraceTree;
 
     TEST(TraceMaskTest, Construct64) {
-        const auto mask1 = TraceMask({0ULL});
-        const auto mask2 = TraceMask({1ULL});
+        const auto mask1 = TraceMask(0ULL);
+        const auto mask2 = TraceMask(1ULL);
 
         EXPECT_EQ(mask1.word_count(), 1);
         EXPECT_EQ(mask2.word_count(), 1);
@@ -53,7 +53,6 @@ namespace {
 
 
     TEST(TraceMaskTest, ProbeTraceMask) {
-        const auto mask1 = TraceMask({0ULL});
         const auto mask2 = TraceMask({0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 1ULL});
         const auto mask3 = TraceMask({1ULL});
         auto bitarray = BitArray(2);

@@ -99,13 +99,13 @@ namespace bloomrf {
         }
 
     private:
-        const std::uint16_t width_;
-        const std::uint16_t subkey_helper_;
-        const std::uint8_t levels_in_tree_;
-        const std::uint8_t n_levels_handled_;
-        const std::uint8_t hash_functions_;
-        const std::uint8_t base_level_;
-        const StorageAreaType area_;
+        std::uint16_t width_;
+        std::uint16_t subkey_helper_;
+        std::uint8_t levels_in_tree_;
+        std::uint8_t n_levels_handled_;
+        std::uint8_t hash_functions_;
+        std::uint8_t base_level_;
+        StorageAreaType area_;
 
 
         static constexpr std:: uint16_t compute_width(std::uint8_t height) noexcept {

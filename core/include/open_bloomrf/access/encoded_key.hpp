@@ -15,6 +15,7 @@
 #pragma once
 #include <cstdint>
 #include <cmath>
+#include <cstring>
 #include <stdfloat>
 #include <string_view>
 #include <tuple>
@@ -33,6 +34,7 @@ namespace bloomrf {
         }
 
     private:
+
 
         constexpr static uint64_t signbit = 1ULL << 63;
         uint64_t key_;
@@ -64,10 +66,13 @@ namespace bloomrf {
     class StringKeyEncoder {
     public:
         explicit StringKeyEncoder(
-            std::uint64_t hashed_levels) noexcept
-            : suffix_mask_{(1ULL << hashed_levels) - 1}
+            std::uint64_t hashed_levels)
+            : suffix_mask_{compute_suffix_mask(hashed_levels)}
         {
+            if (hashed_levels > 64)
+                throw std::invalid_argument("Hashed levels must be <= 64.");
         }
+
 
         [[nodiscard]] EncodedKey encode(std::string_view key) const noexcept {
             size_t s = key.size();
@@ -76,21 +81,19 @@ namespace bloomrf {
                 return EncodedKey(0, EncodedKey::Tag{});
             }
 
-            uint64_t swapped = std::byteswap(*std::bit_cast<const uint64_t*>(
-                s > sizeof(swapped) ? key.data() + key.size() - sizeof(swapped) : key.data()));
-
-            if (s == sizeof(swapped)) {
-                return EncodedKey(swapped, EncodedKey::Tag{});
+            if (s <= sizeof(std::uint64_t)) {
+                std::array<std::uint8_t, 8> buffer{};
+                std::memcpy(buffer.data(), key.data(), s);
+                const auto raw = std::bit_cast<std::uint64_t>(buffer);
+                return EncodedKey(std::byteswap(raw), EncodedKey::Tag{});
             }
 
-            if (s < sizeof(swapped)) {
-                return EncodedKey(
-                    swapped & ~((1ULL << ((sizeof(swapped) - s) * 8)) - 1),
-                    EncodedKey::Tag{}
-                    );
-            }
+            std::uint64_t raw{};
+            std::memcpy(&raw, key.data() + key.size() - 8, sizeof(raw));
+            const auto swapped = std::byteswap(raw);
 
-            const size_t suffix_hash = std::hash<std::string_view>{}(key);
+
+            const auto suffix_hash = fnv1a(key);
             return EncodedKey((swapped & ~suffix_mask_)
                 | (suffix_hash & suffix_mask_),
                 EncodedKey::Tag{});
@@ -98,5 +101,21 @@ namespace bloomrf {
 
     private:
         std::uint64_t suffix_mask_;
+
+        [[nodiscard]] static std::uint64_t compute_suffix_mask(std::uint64_t hashed_levels) noexcept {
+            if (hashed_levels == 0) return 0;
+            if (hashed_levels >= 64) return ~std::uint64_t{0};
+            return (1ULL << hashed_levels) - 1;
+        }
+
+        [[nodiscard]]  static uint64_t fnv1a(std::string_view key) {
+            uint64_t h = 0xcbf29ce484222325ULL;
+            for (char c : key) {
+                h ^= static_cast<uint8_t>(c);
+                h *= 0x100000001b3ULL;
+            }
+            return h;
+        }
+
     };
 }
