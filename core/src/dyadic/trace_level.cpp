@@ -18,19 +18,12 @@
 
 namespace bloomrf {
 
-    constexpr std::uint16_t TraceLevel::compute_subkey_helper() const noexcept {
-        return static_cast<uint16_t>(this->width_ - 1);
-    }
-
 /// A single trace tree covering a fixed-width slice of the key space.
     TraceLevel::TraceLevel(std::uint8_t height,
               const std::uint8_t hash_functions,
               const std::uint8_t base_level,
               const StorageAreaType area)
-        : width_{compute_width(height)},
-          subkey_helper_{compute_subkey_helper()},
-          levels_in_tree_{compute_levels(height)},
-          n_levels_handled_{height},
+        : height_{height},
           hash_functions_{hash_functions},
           base_level_{base_level},
           area_{area}

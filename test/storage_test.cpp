@@ -36,7 +36,7 @@ namespace {
 
     TEST(StorageBitArrayTest, Initialization) {
         EXPECT_NO_THROW(BitArray array(16));
-        EXPECT_NO_THROW(BitArray bits(16); auto& ret = bits.block(1));
+        EXPECT_NO_THROW(BitArray bits(16); static_cast<void>(bits.block(1)));
         EXPECT_THROW(BitArray array(0), std::invalid_argument);
     }
 

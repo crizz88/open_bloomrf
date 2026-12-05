@@ -31,7 +31,7 @@ namespace bloomrf {
          * @return Trace-width in bits.
          */
         [[nodiscard]] constexpr std::uint16_t width() const noexcept {
-            return width_;
+            return static_cast<uint16_t>(1U << (this->height_ - 1));
         }
 
         /**
@@ -39,7 +39,7 @@ namespace bloomrf {
          * @return Number of levels (height)
          */
         [[nodiscard]] constexpr std::uint8_t levels_in_tree() const noexcept {
-            return levels_in_tree_;
+            return static_cast<uint8_t>(this->height_ - 1);
         }
 
         /**
@@ -48,7 +48,7 @@ namespace bloomrf {
          * @return Number of levels handled
          */
         [[nodiscard]] constexpr std::uint8_t levels_handled() const noexcept {
-            return n_levels_handled_;
+            return height_;
         }
 
         /**
@@ -73,7 +73,7 @@ namespace bloomrf {
          * @return Subkey-helper bitmask
          */
         [[nodiscard]] constexpr std::uint16_t subkey_helper() const noexcept {
-            return subkey_helper_;
+            return static_cast<uint16_t>(this->width() - 1U);
         }
 
         /**
@@ -99,22 +99,11 @@ namespace bloomrf {
         }
 
     private:
-        std::uint16_t width_;
-        std::uint16_t subkey_helper_;
-        std::uint8_t levels_in_tree_;
-        std::uint8_t n_levels_handled_;
+        std::uint8_t height_;
         std::uint8_t hash_functions_;
         std::uint8_t base_level_;
         StorageAreaType area_;
 
-
-        static constexpr std:: uint16_t compute_width(std::uint8_t height) noexcept {
-            return static_cast<uint16_t>(1 << (height - 1));
-        }
-        static constexpr std::uint8_t compute_levels(std::uint8_t height) noexcept {
-            return static_cast<uint8_t>(height - 1);
-        }
-        [[nodiscard]] constexpr std::uint16_t compute_subkey_helper() const noexcept;
 
     };
 }

@@ -100,8 +100,8 @@ TEST(DyadicTraceTreeTest, RejectsInvalidLevelIndex) {
         StorageLayout::flat(4096)
     };
 
-    EXPECT_THROW(auto trace_level_ret = tree.level(1), std::out_of_range);
-    EXPECT_THROW(auto region_ret = tree.region_for(1), std::out_of_range);
+    EXPECT_THROW(static_cast<void>(tree.level(1)), std::out_of_range);
+    EXPECT_THROW(static_cast<void>(tree.region_for(1)), std::out_of_range);
 }
 
 TEST(DyadicTraceTreeTest, RegionsAreContiguous) {
