@@ -57,6 +57,34 @@ namespace bloomrf {
             return this->words().size();
         }
 
+
+        constexpr TraceMask& operator&=(const TraceMask& rhs) noexcept {
+            assert(word_count() == rhs.word_count());
+            if (word_count() == 1) {
+                std::get<Word64>(data_) &= std::get<Word64>(rhs.data_);
+            } else {
+                auto& lhs_w = std::get<Word512>(data_);
+                const auto& rhs_w = std::get<Word512>(rhs.data_);
+                for (std::size_t i = 0; i < 8; ++i) {
+                    lhs_w[i] &= rhs_w[i];
+                }
+            }
+            return *this;
+        }
+
+        [[nodiscard]] constexpr std::size_t popcount() const noexcept {
+            if (word_count() == 1) {
+                return static_cast<std::size_t>(std::popcount(std::get<Word64>(data_)));
+            }
+            std::size_t sum = 0;
+            for (std::uint64_t w : std::get<Word512>(data_)) {
+                sum += static_cast<std::size_t>(std::popcount(w));
+            }
+            return sum;
+        }
+
+
+
         template <typename Visitor>
         constexpr decltype(auto) visit(Visitor&& vis) const noexcept {
             return std::visit(std::forward<Visitor>(vis), data_);

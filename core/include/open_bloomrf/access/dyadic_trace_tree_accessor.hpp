@@ -63,7 +63,7 @@ public:
     }
 
     void insert(EncodedKey key, BitArray& storage) const noexcept {
-        const auto probes = build_point_probes(key.key(), n_probes_);
+        const auto probes = build_deterministic_probes(key.key(), n_probes_);
 
 #pragma omp simd
         for (std::size_t i = 0; i < n_probes_; ++i) {
@@ -76,7 +76,7 @@ public:
     }
 
     void insert_concurrent(EncodedKey key, BitArray& storage) const noexcept {
-        const auto probes = build_point_probes(key.key(), n_probes_);
+        const auto probes = build_deterministic_probes(key.key(), n_probes_);
 
 #pragma omp simd
         for (std::size_t i = 0; i < n_probes_; ++i) {
@@ -89,7 +89,7 @@ public:
     }
 
     [[nodiscard]] bool contains(EncodedKey key, const BitArray& storage) const noexcept {
-        const auto probes = build_point_probes(key.key(), n_probes_);
+        const auto probes = build_deterministic_probes(key.key(), n_probes_);
 
 #pragma omp simd
         for (std::size_t i = 0; i < n_probes_; ++i) {
@@ -128,7 +128,7 @@ public:
         }
         const std::uint8_t total_phase1_probes = shared_probes + range_mask_probes;
         if (total_phase1_probes > 0) {
-            const auto probes = build_point_probes(
+            const auto probes = build_deterministic_probes(
                 lkey,
                 shared_probes,
                 rkey,
@@ -142,12 +142,27 @@ public:
 
             bool all_hit = true;
 #pragma omp simd
-            for (std::uint8_t i = 0; i < total_phase1_probes; ++i) {
+            for (std::uint8_t i = 0; i < shared_probes; ++i) {
                 all_hit &= check_probe(storage, probes[i]);
             }
             if (!all_hit) {
                 return false;
             }
+            if (range_mask_probes > 0) {
+                TraceMask survivor_mask(accessors_[shared_probes].normalize_mask(
+                    probes[shared_probes].mask,
+                    probes[shared_probes].subword));
+                for (std::uint8_t i = shared_probes; i < total_phase1_probes; ++i) {
+                    survivor_mask &= accessors_[i].normalize_mask(
+                        check_range_probe(storage, probes[i]),
+                        probes[i].subword);
+                }
+                if (survivor_mask.popcount() == 0) {
+                    return false;
+                }
+                //...else fill probes ...
+            }
+
         }
 
         if (split_layer == n_layers_) {
@@ -179,7 +194,7 @@ private:
 
     using ProbeBatch = std::array<TraceProbe, kMaxInlineProbes>;
 
-    [[nodiscard]] ProbeBatch build_point_probes(std::uint64_t key, std::uint8_t n_probes,
+    [[nodiscard]] ProbeBatch build_deterministic_probes(std::uint64_t key, std::uint8_t n_probes,
         std::uint64_t rkey = 0, std::uint8_t range_mask_probes = 0) const noexcept {
         ProbeBatch probes{};
 
@@ -267,6 +282,21 @@ private:
                 return block.any_word(p.word_index, m);
             } else {
                 return block.any_block(m);
+            }
+        });
+    }
+
+    [[nodiscard]] static TraceMask check_range_probe(
+    const BitArray& storage,
+    const TraceProbe& p) noexcept
+    {
+        const auto& block = storage.block(p.block_index);
+        return p.mask.visit([&](const auto& m) noexcept -> TraceMask {
+            using T = std::decay_t<decltype(m)>;
+            if constexpr (std::same_as<T, TraceMask::Word64>) {
+                return block.match_mask_word(p.word_index, m);
+            } else {
+                return block.match_mask_block(m);
             }
         });
     }

@@ -34,6 +34,11 @@ namespace bloomrf {
             std::uint8_t subword,
             const TraceLevel& level) const noexcept = 0;
 
+        [[nodiscard]] virtual TraceMask normalize(
+            TraceMask mask,
+            std::uint8_t subword,
+            const TraceLevel& level) const noexcept = 0;
+
     protected:
         [[nodiscard]] static constexpr TraceMask point_from_bit_index(
             std::uint16_t bitshift,
@@ -77,6 +82,57 @@ namespace bloomrf {
 
             return {words};
         }
+
+        [[nodiscard]] static constexpr  TraceMask shift_to_first_offset(
+            TraceMask mask,
+            std::uint8_t subword,
+            const TraceLevel& level) noexcept {
+
+            const std::uint16_t width = level.width();
+            assert(subword < (width > 64 ? 512 : 64) / width);
+
+            if (width <= 64) {
+                return {mask.word() >> (subword * width)};
+            }
+            if (subword == 0) {
+                return mask;
+            }
+            const std::size_t word_count = width / 64;
+            const std::size_t word_offset = subword * word_count;
+            const auto src = mask.words();
+
+            std::array<std::uint64_t, 8> words{};
+            for (std::size_t i = 0; i < word_count; ++i) {
+                words[i] = src[word_offset + i];
+            }
+            return {words};
+        }
+
+        [[nodiscard]] static constexpr  TraceMask shift_to_subword_offset(
+            TraceMask mask,
+            std::uint8_t subword,
+            const TraceLevel& level) noexcept {
+
+            const std::uint16_t width = level.width();
+            assert(subword < (width > 64 ? 512 : 64) / width);
+
+            if (width <= 64) {
+                return {mask.word() << (subword * width)};
+            }
+            if (subword == 0) {
+                return mask;
+            }
+            const std::size_t word_count = width / 64;
+            const std::size_t word_offset = subword * word_count;
+            const auto src = mask.words();
+
+            std::array<std::uint64_t, 8> words{};
+            for (std::size_t i = 0; i < word_count; ++i) {
+                words[word_offset + i] = src[i];
+            }
+            return {words};
+        }
+
 
     };
 

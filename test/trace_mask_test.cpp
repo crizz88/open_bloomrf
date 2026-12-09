@@ -235,4 +235,51 @@ namespace {
 
     }
 
+
+    TEST(TraceMaskTest, NormalizeRestoresCanonicalBitPositions) {
+        const PiecewiseMonotoneTraceMaskStrategy normal_strategy;
+        const bloomrf::ReversePiecewiseMonotoneTraceMaskStrategy reverse_strategy;
+
+        // 1. Word64-Trace (height=4 -> width=8, subword=3 -> Offset = 24 Bits)
+        const TraceLevel level8(4, 1);
+        const auto m_norm_8 = normal_strategy.mask_for(2, 5, 3, level8);
+        const auto m_rev_8  = reverse_strategy.mask_for(2, 5, 3, level8);
+
+        const auto restored_norm_8 = normal_strategy.normalize(m_norm_8, 3, level8);
+        const auto restored_rev_8  = reverse_strategy.normalize(m_rev_8, 3, level8);
+
+        EXPECT_EQ(restored_norm_8.word(), 0x3CULL);
+        EXPECT_EQ(restored_rev_8.word(),  0x3CULL);
+
+        // 2. Several Trace Subwords (height=8 -> width=128, subword=2 -> Offset = 256 Bits = Word 4..5)
+        const TraceLevel level128(8, 1);
+
+        const auto m_norm_128 = normal_strategy.mask_for(3, 125, 2, level128);
+        const auto m_rev_128  = reverse_strategy.mask_for(3, 125, 2, level128);
+
+        const auto restored_norm_128 = normal_strategy.normalize(m_norm_128, 2, level128);
+        const auto restored_rev_128  = reverse_strategy.normalize(m_rev_128, 2, level128);
+
+        EXPECT_EQ(restored_norm_128.word(0), ~0ULL << 3);
+        EXPECT_EQ(restored_norm_128.word(1), ~0ULL >> 2);
+        EXPECT_EQ(restored_rev_128.word(0),  ~0ULL << 3);
+        EXPECT_EQ(restored_rev_128.word(1),  ~0ULL >> 2);
+        for (std::size_t w = 2; w < 8; ++w) {
+            EXPECT_EQ(restored_norm_128.word(w), 0ULL);
+            EXPECT_EQ(restored_rev_128.word(w),  0ULL);
+        }
+
+        // 3. Full 512-Bit-CacheLine (height=10 -> width=512, subword=0)
+        const TraceLevel level512(10, 1);
+        const auto m_rev_512 = reverse_strategy.mask_for(0, 511, 0, level512);
+        const auto restored_rev_512 = reverse_strategy.normalize(m_rev_512, 0, level512);
+        for (std::size_t w = 0; w < 8; ++w) {
+            EXPECT_EQ(restored_rev_512.word(w), ~0ULL);
+        }
+        const auto m_rev_pt0 = reverse_strategy.mask_for(0, 0, level512);
+        const auto restored_rev_pt0 = reverse_strategy.normalize(m_rev_pt0, 0, level512);
+        EXPECT_EQ(restored_rev_pt0.word(0), 1ULL);
+    }
+
+
 }

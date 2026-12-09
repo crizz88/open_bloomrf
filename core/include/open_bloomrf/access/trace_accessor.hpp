@@ -21,9 +21,10 @@
 namespace bloomrf {
 
 struct TraceProbe {
-    std::size_t  block_index{0}; // Target-CacheLineBlock im BitArray
-    std::uint8_t word_index{0};  // Word-Index in CacheLineBlock [0..7]  (word access only)
-    TraceMask    mask{std::uint64_t{0}};
+    std::size_t     block_index{0}; // Target-CacheLineBlock im BitArray
+    std::uint8_t    word_index{0};  // Word-Index in CacheLineBlock [0..7]  (word access only)
+    std::uint8_t    subword{0};     // Subword within the TraceMask
+    TraceMask       mask{std::uint64_t{0}};
 };
 
 
@@ -62,12 +63,14 @@ public:
             return {
                 .block_index = base_block_index_ + (total_word >> 3),
                 .word_index  = static_cast<std::uint8_t>(total_word & 7),
+                .subword     = subword,
                 .mask        = strategy_->mask_for(key_prefix, subword, layer_)
             };
         }
         return {
             .block_index = base_block_index_ + total_word,
             .word_index  = 0,
+            .subword     = subword,
             .mask        = strategy_->mask_for(key_prefix, subword, layer_)
         };
     }
@@ -87,6 +90,7 @@ public:
             return {
                 .block_index = base_block_index_ + (total_word >> 3),
                 .word_index  = static_cast<std::uint8_t>(total_word & 7),
+                .subword     = subword,
                 .mask        = strategy_->mask_for(l_prefix, r_prefix, subword, layer_)
             };
         }
@@ -94,8 +98,14 @@ public:
         return {
             .block_index = base_block_index_ + total_word,
             .word_index  = 0,
+            .subword     = subword,
             .mask        = strategy_->mask_for(l_prefix, r_prefix, subword, layer_)
         };
+    }
+
+    [[nodiscard]] TraceMask normalize_mask(
+        TraceMask mask, std::uint8_t subword) const noexcept {
+        return strategy_->normalize(mask, subword, layer_);
     }
 
 private:
