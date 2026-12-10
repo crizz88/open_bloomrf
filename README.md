@@ -45,8 +45,8 @@ ctest --test-dir build
 - [x] Word- and block-level OR and mask operations
 - [x] Implicit dyadic trace scheme
 - [x] Storage and trace-tree tests
-- [ ] Trace accessor layer
-- [ ] Range-query pruning
+- [x] Trace accessor layer
+- [x] Range-query pruning
 - [ ] Advanced Dyadic Trace Tree Configurations
 - [ ] Benchmarks
 - [ ] Serialization support

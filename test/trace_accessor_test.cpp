@@ -176,6 +176,48 @@ namespace bloomrf {
                 storage));
         }
 
+        TEST(DyadicTraceTreeAccessorTest, RangeQueryPhase2ComplexAndWideSpans) {
+
+            std::vector<TraceLevel> levels;
+            levels.emplace_back(4, 2, 12);
+            levels.emplace_back(4, 2, 8);
+            levels.emplace_back(8, 2, 0);
+
+            const DyadicTraceTree dtt(levels, StorageLayout::flat(16384));
+            BitArray storage(16384);
+            const DyadicTraceTreeAccessor accessor(dtt);
+
+            const auto key = [](std::uint64_t v) { return EncodedKey(v); };
+
+            accessor.insert(key(130), storage);    // close to 128 sibling trace
+            accessor.insert(key(1024), storage);   // exact on dyadic interval
+            accessor.insert(key(4095), storage);   // close to 4096
+            accessor.insert(key(50000), storage);  // upper layer hit
+
+            // 1. Sibling-Split in base layer (120 = left sibling, 135 = right sibling -> diff_level = 8)
+            EXPECT_TRUE(accessor.contains_range(key(120), key(135), storage));
+            EXPECT_FALSE(accessor.contains_range(key(110), key(127), storage));
+
+            // 2. Multi-Layer-Split (250 .. 1100 including 1024)
+            EXPECT_TRUE(accessor.contains_range(key(250), key(1100), storage));
+            EXPECT_FALSE(accessor.contains_range(key(260), key(900), storage));
+
+            // 3. On dyadic interval
+            EXPECT_TRUE(accessor.contains_range(key(4090), key(4095), storage));
+            EXPECT_FALSE(accessor.contains_range(key(4096), key(4200), storage));
+
+            // 4. top level span
+            EXPECT_TRUE(accessor.contains_range(key(49500), key(50500), storage));
+
+            // 5. huge span ... conservatively true without probing
+            EXPECT_TRUE(accessor.contains_range(key(70000), key(400000), storage));
+
+            // 6. no false negatives for Strict
+            EXPECT_TRUE(accessor.contains_range<RangeQueryPolicy::Strict>(key(120), key(135), storage));
+            EXPECT_TRUE(accessor.contains_range<RangeQueryPolicy::Strict>(key(250), key(1100), storage));
+            EXPECT_FALSE(accessor.contains_range<RangeQueryPolicy::Strict>(key(260), key(900), storage));
+        }
+
 
     } // namespace
 } // namespace bloomrf
