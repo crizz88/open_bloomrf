@@ -14,7 +14,6 @@
 #include <cstdint>
 #include <span>
 #include <stdexcept>
-#include <vector>
 
 namespace bloomrf {
 
@@ -79,10 +78,10 @@ namespace bloomrf {
         constexpr StorageLayout(
             Mode mode,
             std::uint32_t filter_size_bytes,
-            StorageRegion whole_filter,
-            StorageRegion exact = {},
-            StorageRegion mid = {},
-            StorageRegion tail = {}) noexcept;
+            const StorageRegion whole_filter,
+            const StorageRegion exact = {},
+            const StorageRegion mid = {},
+            const StorageRegion tail = {}) noexcept;
 
         constexpr void require_segmented() const {
             if (mode_ != Mode::Segmented) {

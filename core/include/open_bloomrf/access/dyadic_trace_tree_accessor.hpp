@@ -196,9 +196,9 @@ public:
         // Phase 2: Top-Down dyadic decomposition beginning with `split_layer`
         // ---------------------------------------------------------------------
         struct PendingCheck {
-            DyadicSplitInterval interval;
-            std::uint8_t        first_probe;
-            std::uint8_t        probe_count;
+            DyadicSplitInterval interval{};
+            std::uint8_t        first_probe{0};
+            std::uint8_t        probe_count{0};
         };
 
         for (std::uint8_t li = split_layer; li < n_layers_; ++li) {
@@ -319,7 +319,7 @@ private:
         std::uint8_t  base_level{0};    // .base_level()
         std::uint8_t  top_level{0};     // .base_level() + .levels_handled()
         std::uint8_t  sibling_level{0}; // .base_level() + .levels_in_tree()
-        TraceLevel    level{1, 1};
+        TraceLevel    level{1,1};
     };
 
     alignas(64) std::array<std::uint64_t, kMaxInlineProbes> seeds_{};

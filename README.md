@@ -15,6 +15,7 @@ The project explores a storage design that combines:
 - Cache-line-sized bitmap blocks for compact hierarchical membership state
 - SIMD-friendly block operations
 - Online-support by supporting atomic insertions
+- Independent C++23 configuration planner and analytical FPR estimator for open_bloomrf (Does not use advisor heuristics from the original bloomRF paper)
 
 > **Status:** Early development.  
 > The core storage abstractions, the implicit dyadic scheme, and initial 
@@ -47,7 +48,8 @@ ctest --test-dir build
 - [x] Storage and trace-tree tests
 - [x] Trace accessor layer
 - [x] Range-query pruning
-- [ ] Advanced Dyadic Trace Tree Configurations
+- [x] Advanced Dyadic Trace Tree Configurations
+- [ ] Common filter interface
 - [ ] Benchmarks
 - [ ] Serialization support
 

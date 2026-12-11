@@ -11,16 +11,23 @@
 
 
 #pragma once
-struct LevelFpr {
-    uint32_t level;
-    double fpr;
-    double true_positive;
-    double true_negative;
-    double false_positive;
-};
 
-FprEstimate estimate_fpr(
-    const BloomRfConfig& config,
-    uint64_t inserted_items,
-    const WorkloadProfile& workload
-);
+#include "open_bloomrf/configurator/workload.hpp"
+#include "open_bloomrf/dyadic/dyadic_trace_tree.hpp"
+
+namespace bloomrf::configurator {
+
+    struct FprEstimate {
+        double point_fpr{1.0};
+        double range_fpr{1.0};
+        double weighted_score{1.0};
+    };
+
+    class FprModel {
+    public:
+        [[nodiscard]] static FprEstimate estimate(
+            const DyadicTraceTree& tree,
+            const WorkloadProfile& workload) noexcept;
+    };
+
+}

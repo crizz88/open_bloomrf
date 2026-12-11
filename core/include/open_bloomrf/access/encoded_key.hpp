@@ -14,6 +14,7 @@
 
 #pragma once
 #include <cstdint>
+#include <stdexcept>
 #include <cmath>
 #include <cstring>
 #include <stdfloat>

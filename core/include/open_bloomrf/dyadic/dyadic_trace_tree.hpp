@@ -23,7 +23,7 @@ namespace bloomrf {
     public:
         DyadicTraceTree(
             std::span<const TraceLevel> levels,
-            const StorageLayout& layout)
+            const StorageLayout layout)
             : top_level_{compute_top_level(levels)},
               layers_{levels.begin(), levels.end()},
               layout_{layout} {
@@ -61,7 +61,7 @@ namespace bloomrf {
     private:
         std::uint8_t top_level_;
         std::vector<TraceLevel> layers_;
-        StorageLayout const & layout_;
+        StorageLayout const layout_;
 
         [[nodiscard]] static std::uint8_t compute_top_level(const std::span<const TraceLevel> levels) {
             const auto total = std::accumulate(levels.begin(),
