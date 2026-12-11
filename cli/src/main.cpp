@@ -15,7 +15,7 @@
 
 int main(int argc, char **argv) {
 
-    bloomrf_t* filter = bloomrf_create(1000, 0.01);
+    //bloomrf_t* filter = bloomrf_create(1000, 0.01);
 
     // bloomrf_insert(filter, 42);
     // bloomrf_insert(filter, 1337);
@@ -23,5 +23,5 @@ int main(int argc, char **argv) {
     // std::printf("contains 42: %d\n", bloomrf_contains(filter, 42));
     // std::printf("contains 99: %d\n", bloomrf_contains(filter, 99));
 
-    bloomrf_destroy(filter);
+    //bloomrf_destroy(filter);
 }

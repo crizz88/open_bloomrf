@@ -49,7 +49,7 @@ ctest --test-dir build
 - [x] Trace accessor layer
 - [x] Range-query pruning
 - [x] Advanced Dyadic Trace Tree Configurations
-- [ ] Common filter interface
+- [x] Common filter interface
 - [ ] Benchmarks
 - [ ] Serialization support
 

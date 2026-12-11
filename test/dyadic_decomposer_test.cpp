@@ -98,14 +98,18 @@ namespace bloomrf {
                 [&](DyadicSplitInterval iv) { out.push_back(iv); return false; });
 
             EXPECT_FALSE(aborted);
-            ASSERT_EQ(out.size(), 2);
+            ASSERT_EQ(out.size(), 3);
             EXPECT_EQ(out[0].l_sub, 6);
             EXPECT_EQ(out[0].r_sub, 7);
             EXPECT_TRUE(out[0].seek_deep);
 
-            EXPECT_EQ(out[1].l_sub, 48);
-            EXPECT_EQ(out[1].r_sub, 53);
-            EXPECT_TRUE(out[1].seek_deep);
+            EXPECT_EQ(out[1].l_sub, 8);
+            EXPECT_EQ(out[1].r_sub, 15);
+            EXPECT_FALSE(out[1].seek_deep);
+
+            EXPECT_EQ(out[2].l_sub, 48);
+            EXPECT_EQ(out[2].r_sub, 53);
+            EXPECT_TRUE(out[2].seek_deep);
         }
 
 

@@ -72,11 +72,12 @@ namespace bloomrf {
             return *this;
         }
 
-        [[nodiscard]] constexpr std::size_t popcount() const noexcept {
+        [[nodiscard]] std::size_t popcount() const noexcept {
             if (word_count() == 1) {
                 return static_cast<std::size_t>(std::popcount(std::get<Word64>(data_)));
             }
             std::size_t sum = 0;
+#pragma omp simd reduction(+:sum)
             for (std::uint64_t w : std::get<Word512>(data_)) {
                 sum += static_cast<std::size_t>(std::popcount(w));
             }

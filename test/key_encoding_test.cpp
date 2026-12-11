@@ -82,7 +82,8 @@ namespace {
         const std::string exact = "eight888";
         const std::string crop1 = "eight8888";
         const std::string crop2 = "eight8889";
-        const std::string verylong = "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.";
+        const std::string verylong = "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor skt amet.";
+        const std::string verylongl = "lorEm ipsum dolor sit amet, consetetur saDipscing elitR, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor skt amet.";
         const StringKeyEncoder string_encoder(16);
         const EncodedKey encoded_tiny1 = string_encoder.encode(tiny1);
         const EncodedKey encoded_tiny2 = string_encoder.encode(tiny2);
@@ -91,6 +92,7 @@ namespace {
         const EncodedKey encoded_crop1 = string_encoder.encode(crop1);
         const EncodedKey encoded_crop2 = string_encoder.encode(crop2);
         const EncodedKey encoded_verylong = string_encoder.encode(verylong);
+        const EncodedKey encoded_verylongl = string_encoder.encode(verylongl);
 
         EXPECT_LT(encoded_tiny1.key(), encoded_tiny2.key());
         EXPECT_LT(encoded_tiny1.key(), encoded_tiny3.key());
@@ -101,6 +103,10 @@ namespace {
 
         EXPECT_LT(encoded_crop2.key(), encoded_tiny3.key());
         EXPECT_LT(encoded_verylong.key(), encoded_tiny2.key());
+
+        EXPECT_LT(encoded_crop2.key(), encoded_verylong.key());
+        EXPECT_EQ(encoded_verylong.key(), encoded_verylongl.key());
+
     }
 
 }

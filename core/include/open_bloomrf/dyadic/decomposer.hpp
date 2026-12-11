@@ -175,12 +175,11 @@ namespace bloomrf {
                             if (on_interval(DyadicSplitInterval{q_l_child, std::min(l_end, q_r_child), true})) {
                                 return true;
                             }
-                            if constexpr (Policy == RangeQueryPolicy::Strict) {
-                                if ((q_l_child & c_width) == 0 && (l_end + 1) <= q_r_child) {
-                                    const std::uint64_t sib_l = (q_l_child & ~c_mask) | c_width;
-                                    const std::uint64_t sib_r = std::min(sib_l | c_mask, q_r_child);
-                                    if (on_interval(DyadicSplitInterval{sib_l, sib_r, false})) return true;
-                                }
+
+                            if ((q_l_child & c_width) == 0 && (l_end + 1) <= q_r_child) {
+                                const std::uint64_t sib_l = (q_l_child & ~c_mask) | c_width;
+                                const std::uint64_t sib_r = std::min(sib_l | c_mask, q_r_child);
+                                if (on_interval(DyadicSplitInterval{sib_l, sib_r, sib_r == q_r_child})) return true;
                             }
                         }
 
@@ -189,12 +188,11 @@ namespace bloomrf {
                             if (on_interval(DyadicSplitInterval{std::max(r_start, q_l_child), q_r_child, true})) {
                                 return true;
                             }
-                            if constexpr (Policy == RangeQueryPolicy::Strict) {
-                                if ((q_r_child & c_width) != 0 && r_start > q_l_child) {
-                                    const std::uint64_t sib_r = r_start - 1;
-                                    const std::uint64_t sib_l = std::max(sib_r & ~c_mask, q_l_child);
-                                    if (on_interval(DyadicSplitInterval{sib_l, sib_r, false})) return true;
-                                }
+
+                            if ((q_r_child & c_width) != 0 && r_start > q_l_child) {
+                                const std::uint64_t sib_r = r_start - 1;
+                                const std::uint64_t sib_l = std::max(sib_r & ~c_mask, q_l_child);
+                                if (on_interval(DyadicSplitInterval{sib_l, sib_r, sib_l == q_l_child})) return true;
                             }
                         }
                     }

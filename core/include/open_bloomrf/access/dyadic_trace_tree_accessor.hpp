@@ -21,7 +21,6 @@
 #include <ranges>
 #include <type_traits>
 
-
 #include "open_bloomrf/access/encoded_key.hpp"
 #include "open_bloomrf/access/trace_accessor.hpp"
 #include "open_bloomrf/dyadic/decomposer.hpp"
@@ -67,11 +66,10 @@ public:
     void insert(EncodedKey key, BitArray& storage) const noexcept {
         const auto probes = build_deterministic_probes(key.key(), n_probes_);
 
-#pragma omp simd
         for (std::size_t i = 0; i < n_probes_; ++i) {
             prefetch_block<true>(storage, probes[i].block_index);
         }
-#pragma omp simd
+
         for (std::size_t i = 0; i < n_probes_; ++i) {
             apply_probe<false>(storage, probes[i]);
         }
@@ -80,11 +78,10 @@ public:
     void insert_concurrent(EncodedKey key, BitArray& storage) const noexcept {
         const auto probes = build_deterministic_probes(key.key(), n_probes_);
 
-#pragma omp simd
         for (std::size_t i = 0; i < n_probes_; ++i) {
             prefetch_block<true>(storage, probes[i].block_index);
         }
-#pragma omp simd
+
         for (std::size_t i = 0; i < n_probes_; ++i) {
             apply_probe<true>(storage, probes[i]);
         }
@@ -93,13 +90,11 @@ public:
     [[nodiscard]] bool contains(EncodedKey key, const BitArray& storage) const noexcept {
         const auto probes = build_deterministic_probes(key.key(), n_probes_);
 
-#pragma omp simd
         for (std::size_t i = 0; i < n_probes_; ++i) {
             prefetch_block<false>(storage, probes[i].block_index);
         }
 
         bool all_hit = true;
-#pragma omp simd
         for (std::size_t i = 0; i < n_probes_; ++i) {
             all_hit &= check_probe(storage, probes[i]);
         }
@@ -110,13 +105,16 @@ public:
     [[nodiscard]] bool contains_range(
         EncodedKey lkey_enc,
         EncodedKey rkey_enc,
-        const BitArray& storage) const noexcept
+        const BitArray& storage,
+        size_t min_ordered_level = 0) const noexcept
     {
         const std::uint64_t lkey = lkey_enc.key();
         const std::uint64_t rkey = rkey_enc.key();
-        assert(lkey <= rkey);
+        assert(lkey >> min_ordered_level <= rkey >> min_ordered_level);
 
-        const auto diff_level = static_cast<std::uint8_t>(std::bit_width(lkey ^ rkey));
+        const auto diff_level = std::max<std::uint8_t>(
+            static_cast<std::uint8_t>(std::bit_width(lkey ^ rkey)),
+            min_ordered_level + 1);
 
         // ---------------------------------------------------------------------
         // Phase 1: Common Prefix -Fast-Path (Point-Probes + Split-Layer)
@@ -203,6 +201,9 @@ public:
 
         for (std::uint8_t li = split_layer; li < n_layers_; ++li) {
             const auto& child_span = layers_[li];
+
+            if (child_span.base_level < min_ordered_level) return true;
+
             ProbeBatch batch_probes{};
             std::uint8_t batch_probe_count = 0;
 
@@ -218,6 +219,7 @@ public:
                 const std::uint8_t start = batch_probe_count;
                 const std::uint64_t hash_prefix = iv.l_sub >> child_span.level.levels_in_tree();
 
+#pragma omp simd
                 for (std::uint8_t k = 0; k < child_span.probe_count; ++k) {
                     const std::size_t acc_idx = child_span.first_probe + k;
                     const std::uint64_t h = hash_from_prefix(hash_prefix, acc_idx);
@@ -382,11 +384,7 @@ private:
 #pragma omp simd
         for (std::size_t i = 0; i < n_probes; ++i) {
             const std::uint64_t prefix = key >> prefix_shifts_[i];
-            std::uint64_t h = prefix ^ seeds_[i];
-            h ^= h >> 33;
-            h *= 0xff51afd7ed558ccdULL;
-            h ^= h >> 33;
-            out[i] = prefix ^ ((h ^ prefix) & hash_mix_masks_[i]);
+            out[i] = hash_from_prefix(prefix,i);
         }
     }
 
