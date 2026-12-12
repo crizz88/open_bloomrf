@@ -13,8 +13,8 @@
 
 namespace {
 
-    using bloomrf::BitArray;
-    using bloomrf::CachelineBlock;
+    using open_bloomrf::BitArray;
+    using open_bloomrf::CachelineBlock;
 
     constexpr std::uint64_t bit(std::uint64_t index) noexcept {
         return std::uint64_t{1} << index;

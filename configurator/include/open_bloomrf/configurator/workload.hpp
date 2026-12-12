@@ -19,7 +19,7 @@
 
 #include "open_bloomrf/access/encoded_key.hpp"
 
-namespace bloomrf::configurator {
+namespace open_bloomrf::configurator {
 
     struct KeyDomain {
         std::uint64_t min_key{0};

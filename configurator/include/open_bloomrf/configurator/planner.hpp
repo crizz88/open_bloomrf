@@ -22,7 +22,7 @@
 #include "open_bloomrf/dyadic/trace_level.hpp"
 #include "open_bloomrf/storage/storage_layout.hpp"
 
-namespace bloomrf::configurator {
+namespace open_bloomrf::configurator {
 
     struct PlanResult {
         DyadicTraceTree tree;

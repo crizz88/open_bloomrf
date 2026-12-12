@@ -17,7 +17,7 @@
 #include <span>
 #include <atomic>
 
-namespace bloomrf {
+namespace open_bloomrf {
 
     class CachelineBlock {
     public:

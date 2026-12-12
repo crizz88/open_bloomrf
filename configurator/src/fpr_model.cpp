@@ -17,7 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace bloomrf::configurator {
+namespace open_bloomrf::configurator {
 
 FprEstimate FprModel::estimate(
     const DyadicTraceTree& tree,
@@ -54,7 +54,8 @@ FprEstimate FprModel::estimate(
 
         const double corr_factor = (workload.correlated && base_lvl < 16) ? 0.55 : 1.0;
         const double eff_bits = static_cast<double>(area_bits) * corr_factor;
-        return 1.0 - std::exp(-static_cast<double>(n * total_k) / eff_bits);
+        const double effective_load = static_cast<double>(n * total_k) * 1.35;
+        return 1.0 - std::exp(-effective_load / eff_bits);
     };
 
     double tp = 1.0;

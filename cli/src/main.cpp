@@ -11,7 +11,7 @@
  *
  */
 
-#include "open_bloomrf/bloomrf.h"
+#include "open_bloomrf/open_bloomrf.h"
 
 int main(int argc, char **argv) {
 

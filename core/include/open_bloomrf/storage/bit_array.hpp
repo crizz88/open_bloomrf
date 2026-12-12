@@ -26,7 +26,7 @@
 
 #include "cache_line_block.hpp"
 
-namespace bloomrf {
+namespace open_bloomrf {
 
     class BitArray {
     public:

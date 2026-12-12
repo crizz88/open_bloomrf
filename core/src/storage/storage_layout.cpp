@@ -10,7 +10,7 @@
  */
 #include <open_bloomrf/storage/storage_layout.hpp>
 
-namespace bloomrf {
+namespace open_bloomrf {
 
     constexpr StorageLayout::StorageLayout(
         const Mode mode,

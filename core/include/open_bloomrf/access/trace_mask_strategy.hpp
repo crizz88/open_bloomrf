@@ -17,7 +17,7 @@
 #include <open_bloomrf/access/trace_mask.hpp>
 #include <open_bloomrf/dyadic/trace_level.hpp>
 
-namespace bloomrf {
+namespace open_bloomrf {
 
     class TraceMaskStrategy {
     public:

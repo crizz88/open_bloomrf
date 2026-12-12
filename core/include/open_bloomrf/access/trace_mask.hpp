@@ -18,7 +18,7 @@
 #include <utility>
 #include <variant>
 
-namespace bloomrf {
+namespace open_bloomrf {
     template <class... Ts>
     struct overloaded : Ts... {
         using Ts::operator()...;

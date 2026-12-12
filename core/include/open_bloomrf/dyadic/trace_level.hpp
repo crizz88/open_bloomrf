@@ -16,7 +16,7 @@
 #include <string>
 #include <open_bloomrf/storage/storage_layout.hpp>
 
-namespace bloomrf {
+namespace open_bloomrf {
 
     /// A single trace tree covering a fixed-width slice of the key space.
     class TraceLevel {

@@ -10,12 +10,12 @@
  *
  */
 
-#include "open_bloomrf/bloomrf.h"
+#include "open_bloomrf/open_bloomrf.h"
 
 #include <gtest/gtest.h>
 #include <cstdint>
 
-namespace bloomrf {
+namespace open_bloomrf {
     namespace {
 
         TEST(BloomRF_C_ABI_Test, CAbiLifecycleAndQueriesWork) {
@@ -26,7 +26,7 @@ namespace bloomrf {
                 .correlated = false
             };
 
-            bloomrf_filter_t* f = bloomrf_create(&cfg);
+            open_bloomrf_filter_t* f = bloomrf_create(&cfg);
             ASSERT_NE(f, nullptr);
             EXPECT_GT(bloomrf_memory_bytes(f), 0U);
 
@@ -54,7 +54,7 @@ namespace bloomrf {
                 .expected_range_length = 32,
                 .correlated = false
             };
-            bloomrf_filter_t* c_str = bloomrf_create_string(&cfg);
+            open_bloomrf_filter_t* c_str = bloomrf_create_string(&cfg);
             ASSERT_NE(c_str, nullptr);
 
             bloomrf_insert_str(c_str, "Order_2026_01", 13);

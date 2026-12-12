@@ -27,7 +27,7 @@
 #include "open_bloomrf/dyadic/dyadic_trace_tree.hpp"
 #include "open_bloomrf/storage/bit_array.hpp"
 
-namespace bloomrf {
+namespace open_bloomrf {
 
 class DyadicTraceTreeAccessor {
 public:
@@ -391,7 +391,7 @@ private:
     template <bool kForWrite>
     static void prefetch_block(const BitArray& storage, std::size_t block_index) noexcept {
 #if defined(__GNUC__) || defined(__clang__)
-        __builtin_prefetch(&storage.block(block_index), kForWrite ? 1 : 0, 1);
+        __builtin_prefetch(&storage.block(block_index  * CachelineBlock::kBytes), kForWrite ? 1 : 0, 1);
 #else
         (void)storage;
         (void)block_index;
@@ -400,7 +400,7 @@ private:
 
     template <bool kConcurrent>
     static void apply_probe(BitArray& storage, const TraceProbe& p) noexcept {
-        auto& block = storage.block(p.block_index);
+        auto& block = storage.block(p.block_index * CachelineBlock::kBytes);
         p.mask.visit([&](const auto& m) noexcept {
             using T = std::decay_t<decltype(m)>;
             if constexpr (std::same_as<T, TraceMask::Word64>) {
@@ -423,7 +423,7 @@ private:
         const BitArray& storage,
         const TraceProbe& p) noexcept
     {
-        const auto& block = storage.block(p.block_index);
+        const auto& block = storage.block(p.block_index * CachelineBlock::kBytes);
         return p.mask.visit([&](const auto& m) noexcept -> bool {
             using T = std::decay_t<decltype(m)>;
             if constexpr (std::same_as<T, TraceMask::Word64>) {
@@ -438,7 +438,7 @@ private:
     const BitArray& storage,
     const TraceProbe& p) noexcept
     {
-        const auto& block = storage.block(p.block_index);
+        const auto& block = storage.block(p.block_index * CachelineBlock::kBytes);
         return p.mask.visit([&](const auto& m) noexcept -> TraceMask {
             using T = std::decay_t<decltype(m)>;
             if constexpr (std::same_as<T, TraceMask::Word64>) {

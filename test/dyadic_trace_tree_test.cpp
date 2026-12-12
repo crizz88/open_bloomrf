@@ -15,11 +15,11 @@
 
 namespace {
 
-using bloomrf::DyadicTraceTree;
-using bloomrf::StorageAreaType;
-using bloomrf::StorageLayout;
-using bloomrf::StorageRegion;
-using bloomrf::TraceLevel;
+using open_bloomrf::DyadicTraceTree;
+using open_bloomrf::StorageAreaType;
+using open_bloomrf::StorageLayout;
+using open_bloomrf::StorageRegion;
+using open_bloomrf::TraceLevel;
 
     TEST(DyadicTraceTreeTest, StoresTopLevelAndLevelsSimple) {
         std::vector<TraceLevel> levels;

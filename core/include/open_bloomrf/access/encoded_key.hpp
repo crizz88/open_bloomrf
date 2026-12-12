@@ -22,7 +22,7 @@
 #include <tuple>
 
 
-namespace bloomrf {
+namespace open_bloomrf {
     class EncodedKey {
     public:
         explicit EncodedKey(const std::int64_t key) noexcept : key_(encode_signed(key)) {}

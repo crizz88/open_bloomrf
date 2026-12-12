@@ -18,8 +18,8 @@
 
 namespace {
 
-    using bloomrf::TraceLevel;
-    using bloomrf::StorageAreaType;
+    using open_bloomrf::TraceLevel;
+    using open_bloomrf::StorageAreaType;
 
     TEST(TraceTreeTest, DerivesFieldsFromWidth512) {
         const TraceLevel tree{10, 1};
@@ -148,19 +148,19 @@ namespace {
     }
 
     TEST(TraceTreeTest, ExactStorageIsDisabledByDefault2) {
-        const TraceLevel tree{7, 1, 0, bloomrf::StorageAreaType::None};
+        const TraceLevel tree{7, 1, 0, open_bloomrf::StorageAreaType::None};
 
         EXPECT_FALSE(tree.is_exact());
     }
 
     TEST(TraceTreeTest, ExactStorageIsDisabledByDefault3) {
-        const TraceLevel tree{7, 1, 0, bloomrf::StorageAreaType::Mid};
+        const TraceLevel tree{7, 1, 0, open_bloomrf::StorageAreaType::Mid};
 
         EXPECT_FALSE(tree.is_exact());
     }
 
     TEST(TraceTreeTest, ExactStorageIsDisabledByDefault4) {
-        const TraceLevel tree{7, 1, 0, bloomrf::StorageAreaType::Tail};
+        const TraceLevel tree{7, 1, 0, open_bloomrf::StorageAreaType::Tail};
 
         EXPECT_FALSE(tree.is_exact());
     }
@@ -179,7 +179,7 @@ namespace {
 
     TEST(TraceTreeTest, RejectsInvalidArea) {
         EXPECT_THROW(
-            TraceLevel(7, 1, 0, static_cast<bloomrf::StorageAreaType>(4)),
+            TraceLevel(7, 1, 0, static_cast<open_bloomrf::StorageAreaType>(4)),
             std::invalid_argument
         );
     }

@@ -16,7 +16,7 @@
 
 
 
-namespace bloomrf {
+namespace open_bloomrf {
 
 /// A single trace tree covering a fixed-width slice of the key space.
     TraceLevel::TraceLevel(std::uint8_t height,

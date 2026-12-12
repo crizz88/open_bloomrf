@@ -17,7 +17,7 @@
 #include "open_bloomrf/storage/storage_layout.hpp"
 #include "trace_level.hpp"
 
-namespace bloomrf {
+namespace open_bloomrf {
 
     class DyadicTraceTree {
     public:

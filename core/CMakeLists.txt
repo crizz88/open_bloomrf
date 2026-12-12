@@ -1,11 +1,11 @@
 add_library(open_bloomrf STATIC
-        src/bloomrf.cpp
+        src/open_bloomrf.cpp
         include/open_bloomrf/dyadic/trace_level.hpp
         include/open_bloomrf/dyadic/decomposer.hpp
         include/open_bloomrf/dyadic/interval.hpp
         src/dyadic/decomposer.cpp
         src/dyadic/trace_level.cpp
-        include/open_bloomrf/bloomrf.hpp
+        include/open_bloomrf/open_bloomrf.hpp
         include/open_bloomrf/storage/storage_layout.hpp
         include/open_bloomrf/dyadic/dyadic_trace_tree.hpp
         src/storage/storage_layout.cpp

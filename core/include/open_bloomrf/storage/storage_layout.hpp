@@ -15,7 +15,7 @@
 #include <span>
 #include <stdexcept>
 
-namespace bloomrf {
+namespace open_bloomrf {
 
     enum class StorageAreaType : std::uint8_t {
         None = 0,

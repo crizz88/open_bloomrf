@@ -15,7 +15,7 @@
 #include "open_bloomrf/configurator/workload.hpp"
 #include "open_bloomrf/dyadic/dyadic_trace_tree.hpp"
 
-namespace bloomrf::configurator {
+namespace open_bloomrf::configurator {
 
     struct FprEstimate {
         double point_fpr{1.0};

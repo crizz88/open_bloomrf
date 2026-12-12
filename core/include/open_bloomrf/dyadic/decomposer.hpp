@@ -8,6 +8,7 @@
  * This project is not licensed for redistribution or commercial use.
  *
  */
+#pragma once
 
 #include <algorithm>
 #include <bit>
@@ -17,7 +18,7 @@
 #include "open_bloomrf/access/trace_mask.hpp"
 #include "open_bloomrf/dyadic/trace_level.hpp"
 
-namespace bloomrf {
+namespace open_bloomrf {
 
     enum class RangeQueryPolicy {
         PaperModel, // EDBT'23 Best Paper Policy - matches mathematical model

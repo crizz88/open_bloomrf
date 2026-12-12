@@ -17,7 +17,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace bloomrf {
+namespace open_bloomrf {
     namespace {
 
     TEST(DyadicRangeDecomposerTest, TopSpanDecomposesLeftInnerAndRightTraces) {

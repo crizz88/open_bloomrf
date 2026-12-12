@@ -16,9 +16,9 @@
 
 namespace {
 
-    using bloomrf::StorageLayout;
-    using bloomrf::StorageRegion;
-    using bloomrf::StorageAreaType;
+    using open_bloomrf::StorageLayout;
+    using open_bloomrf::StorageRegion;
+    using open_bloomrf::StorageAreaType;
 
     TEST(StorageRegionTest, DerivesFieldsFromOffsetLength) {
         const StorageRegion region{0, 1024};

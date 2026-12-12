@@ -14,8 +14,8 @@
 #include "open_bloomrf/access/encoded_key.hpp"
 
 namespace {
-    using bloomrf::EncodedKey;
-    using bloomrf::StringKeyEncoder;
+    using open_bloomrf::EncodedKey;
+    using open_bloomrf::StringKeyEncoder;
 
 
     TEST(EncodedKeysTest, UnsignedInt64Type) {

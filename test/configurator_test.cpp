@@ -17,7 +17,7 @@
 #include <gtest/gtest.h>
 #include <vector>
 
-namespace bloomrf::configurator {
+namespace open_bloomrf::configurator {
     namespace {
 
         TEST(DttPlannerTest, ProducesCacheLineAlignedRegionsAndValidTree) {

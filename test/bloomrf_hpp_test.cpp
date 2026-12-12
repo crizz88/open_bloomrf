@@ -10,14 +10,14 @@
  *
  */
 
-#include "open_bloomrf/bloomrf.hpp"
+#include "open_bloomrf/open_bloomrf.hpp"
 
 #include <gtest/gtest.h>
 #include <cstdint>
 #include <tuple>
 #include <vector>
 
-namespace bloomrf {
+namespace open_bloomrf {
     namespace {
 
         TEST(BloomRFTest, SupportsAllKeyTypesAndStrictDomainBounds) {

@@ -18,7 +18,7 @@
 #include "open_bloomrf/access/trace_mask.hpp"
 #include "open_bloomrf/dyadic/trace_level.hpp"
 
-namespace bloomrf {
+namespace open_bloomrf {
 
 struct TraceProbe {
     std::size_t     block_index{0}; // Target-CacheLineBlock im BitArray

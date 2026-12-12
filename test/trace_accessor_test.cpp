@@ -16,7 +16,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace bloomrf {
+namespace open_bloomrf {
     namespace {
 
         TEST(TraceAccessorTest, SingleWord64ProbeLocationAndMask) {

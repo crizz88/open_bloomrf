@@ -22,7 +22,7 @@
 #include "open_bloomrf/configurator/planner.hpp"
 #include "open_bloomrf/storage/bit_array.hpp"
 
-namespace bloomrf {
+namespace open_bloomrf {
     template <typename Encoder = DefaultKeyEncoder>
     class BloomRF {
     public:
@@ -89,7 +89,7 @@ namespace bloomrf {
     private:
         BloomRF(DyadicTraceTree tree, std::size_t bytes, configurator::KeyDomain domain, Encoder enc)
             : tree_(std::move(tree))
-            , storage_(bytes)
+            , storage_((bytes + CachelineBlock::kBytes - 1) / CachelineBlock::kBytes)
             , accessor_(tree_)
             , domain_(domain)
             , encoder_(std::move(enc))

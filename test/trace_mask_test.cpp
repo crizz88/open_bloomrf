@@ -20,12 +20,12 @@
 #include "open_bloomrf/dyadic/dyadic_trace_tree.hpp"
 
 namespace {
-    using bloomrf::TraceMask;
-    using bloomrf::TraceMaskStrategy;
-    using bloomrf::BitArray;
-    using bloomrf::TraceLevel;
-    using bloomrf::PiecewiseMonotoneTraceMaskStrategy;
-    using bloomrf::DyadicTraceTree;
+    using open_bloomrf::TraceMask;
+    using open_bloomrf::TraceMaskStrategy;
+    using open_bloomrf::BitArray;
+    using open_bloomrf::TraceLevel;
+    using open_bloomrf::PiecewiseMonotoneTraceMaskStrategy;
+    using open_bloomrf::DyadicTraceTree;
 
     TEST(TraceMaskTest, Construct64) {
         const auto mask1 = TraceMask(0ULL);
@@ -64,9 +64,9 @@ namespace {
         EXPECT_FALSE(block1.any_word(0, mask3.words().back()));
         EXPECT_FALSE(block1.any_word(7, mask3.words().back()));
         EXPECT_TRUE(block2.any_word(7, mask3.words().back()));
-        EXPECT_TRUE(block2.any_block(std::span<const std::uint64_t, bloomrf::CachelineBlock::kWords>(mask2.words())));
+        EXPECT_TRUE(block2.any_block(std::span<const std::uint64_t, open_bloomrf::CachelineBlock::kWords>(mask2.words())));
 
-        block1.or_block(std::span<const std::uint64_t, bloomrf::CachelineBlock::kWords>(mask2.words()));
+        block1.or_block(std::span<const std::uint64_t, open_bloomrf::CachelineBlock::kWords>(mask2.words()));
         EXPECT_TRUE(block1.any_word(7, mask3.words().back()));
 
         block2.or_word(2, mask3.words().back() << 31);
@@ -83,7 +83,7 @@ namespace {
         }
 
 
-        const auto dtt = DyadicTraceTree(levels, bloomrf::StorageLayout::flat(1024));
+        const auto dtt = DyadicTraceTree(levels, open_bloomrf::StorageLayout::flat(1024));
 
         std::vector<TraceMask> mask;
         for (int i = 0; i < 4; ++i) {
@@ -116,7 +116,7 @@ namespace {
             levels.emplace_back(3,1);
         }
 
-        const auto dtt = DyadicTraceTree(levels, bloomrf::StorageLayout::flat(1024));
+        const auto dtt = DyadicTraceTree(levels, open_bloomrf::StorageLayout::flat(1024));
 
         std::vector<TraceMask> pmask;
         for (int i = 0; i < 4; ++i) {
@@ -158,7 +158,7 @@ namespace {
 
     TEST(TraceMaskTest, CompareRangeMaskReverse) {
         constexpr uint64_t lkey = 22, rkey = 23;
-        const auto strategy = bloomrf::ReversePiecewiseMonotoneTraceMaskStrategy();
+        const auto strategy = open_bloomrf::ReversePiecewiseMonotoneTraceMaskStrategy();
 
         const TraceLevel level(3, 1);
 
@@ -208,7 +208,7 @@ namespace {
 
     TEST(TraceMaskTest, SubwordSlotSelection) {
         const auto strategy = PiecewiseMonotoneTraceMaskStrategy();
-        const auto rev_strategy = bloomrf::ReversePiecewiseMonotoneTraceMaskStrategy();
+        const auto rev_strategy = open_bloomrf::ReversePiecewiseMonotoneTraceMaskStrategy();
 
         const TraceLevel nibble_level(3, 1); // width = 4, h_sub = 3
         const auto pmask_nibble = strategy.mask_for(2, 15, nibble_level); // Bit 2 + 60 = 62
@@ -238,7 +238,7 @@ namespace {
 
     TEST(TraceMaskTest, NormalizeRestoresCanonicalBitPositions) {
         const PiecewiseMonotoneTraceMaskStrategy normal_strategy;
-        const bloomrf::ReversePiecewiseMonotoneTraceMaskStrategy reverse_strategy;
+        const open_bloomrf::ReversePiecewiseMonotoneTraceMaskStrategy reverse_strategy;
 
         // 1. Word64-Trace (height=4 -> width=8, subword=3 -> Offset = 24 Bits)
         const TraceLevel level8(4, 1);

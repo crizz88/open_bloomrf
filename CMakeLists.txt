@@ -15,8 +15,14 @@ add_subdirectory(core)
 add_subdirectory(configurator)
 
 
-option(BLOOMRF_BUILD_CLI "Build the bloomrf command-line tool" ON)
-if(BLOOMRF_BUILD_CLI)
+option(OPEN_BLOOMRF_BUILD_BENCHMARKS "Build benchmarks" ON)
+if(OPEN_BLOOMRF_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
+endif()
+
+
+option(OPEN_BLOOMRF_BUILD_CLI "Build the bloomrf command-line tool" OFF)
+if(OPEN_BLOOMRF_BUILD_CLI)
     add_subdirectory(cli)
 endif()
 
@@ -32,9 +38,9 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-option(BLOOMRF_BUILD_TESTS "Build tests" ON)
+option(OPEN_BLOOMRF_BUILD_TESTS "Build tests" ON)
 
-if(BLOOMRF_BUILD_TESTS)
+if(OPEN_BLOOMRF_BUILD_TESTS)
     enable_testing()
     add_subdirectory(test)
 endif()

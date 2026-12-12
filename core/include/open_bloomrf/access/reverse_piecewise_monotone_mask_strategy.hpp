@@ -19,7 +19,7 @@
 #include <open_bloomrf/access/trace_mask_strategy.hpp>
 #include <open_bloomrf/dyadic/trace_level.hpp>
 
-namespace bloomrf {
+namespace open_bloomrf {
 
     class ReversePiecewiseMonotoneTraceMaskStrategy final : public TraceMaskStrategy {
     public:
