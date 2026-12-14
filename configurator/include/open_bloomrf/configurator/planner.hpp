@@ -37,7 +37,7 @@ namespace open_bloomrf::configurator {
 
         [[nodiscard]] static PlanResult plan_from_sample(
             std::span<const EncodedKey> sample_keys,
-            WorkloadProfile base = {});
+            const WorkloadProfile &base = {});
 
         [[nodiscard]] static StorageLayout scale_layout(
             std::span<const TraceLevel> shared_levels,
