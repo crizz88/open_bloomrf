@@ -10,6 +10,7 @@ add_executable(open_bloomrf_tests
         configurator_test.cpp
         bloomrf_h_test.cpp
         bloomrf_hpp_test.cpp
+        serializable_test.cpp
 )
 
 target_link_libraries(open_bloomrf_tests
