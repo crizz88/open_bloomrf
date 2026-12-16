@@ -8,12 +8,11 @@
 
 #pragma once
 
-#include <cstdint>
 #include <numeric>
-#include <span>
 #include <vector>
 #include <iostream>
 
+#include "open_bloomrf/storage/serializable.hpp"
 #include "open_bloomrf/storage/storage_layout.hpp"
 #include "trace_level.hpp"
 
@@ -58,6 +57,47 @@ namespace open_bloomrf {
             return layout_.region_for(level.area());
         }
 
+        [[nodiscard]] std::vector<std::uint8_t> serialize() const {
+            const auto layout_bytes = layout_.serialize(); // 25 Bytes
+            const auto count = static_cast<std::uint32_t>(layers_.size());
+
+            std::vector<std::uint8_t> out;
+            out.reserve(4 + layout_bytes.size() + layers_.size() * 4);
+
+            const auto* count_ptr = reinterpret_cast<const std::uint8_t*>(&count);
+            out.insert(out.end(), count_ptr, count_ptr + sizeof(count));
+            out.insert(out.end(), layout_bytes.begin(), layout_bytes.end());
+
+            for (const auto& lvl : layers_) {
+                const auto lvl_bytes = lvl.serialize();
+                out.insert(out.end(), lvl_bytes.begin(), lvl_bytes.end());
+            }
+            return out;
+        }
+
+        [[nodiscard]] static DyadicTraceTree deserialize(std::span<const std::uint8_t> buf) {
+            if (buf.size() < 29) {
+                throw std::invalid_argument("DyadicTraceTree buffer too small.");
+            }
+            std::uint32_t count = 0;
+            std::memcpy(&count, buf.data(), sizeof(count));
+
+            if (buf.size() < 29 + static_cast<std::size_t>(count) * 4) {
+                throw std::invalid_argument("Truncated DyadicTraceTree level list.");
+            }
+
+            auto layout = StorageLayout::deserialize(buf.subspan(4, 25));
+            std::vector<TraceLevel> levels;
+            levels.reserve(count);
+
+            std::size_t pos = 29;
+            for (std::uint32_t i = 0; i < count; ++i) {
+                levels.push_back(TraceLevel::deserialize(buf.subspan(pos, 4)));
+                pos += 4;
+            }
+            return {std::move(levels), layout};
+        }
+
     private:
         std::uint8_t top_level_;
         std::vector<TraceLevel> layers_;
@@ -78,4 +118,6 @@ namespace open_bloomrf {
 
     };
 
-} // namespace bloomrf
+    static_assert(Serializable<DyadicTraceTree>);
+
+}

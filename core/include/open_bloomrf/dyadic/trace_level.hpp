@@ -11,10 +11,10 @@
 
 #pragma once
 
-#include <cstdint>
 #include <iosfwd>
 #include <string>
 #include <open_bloomrf/storage/storage_layout.hpp>
+#include <open_bloomrf/storage/serializable.hpp>
 
 namespace open_bloomrf {
 
@@ -98,6 +98,26 @@ namespace open_bloomrf {
             return os << tree.to_string();
         }
 
+        [[nodiscard]] std::vector<std::uint8_t> serialize() const {
+            return {
+                height_,
+                hash_functions_,
+                base_level_,
+                static_cast<std::uint8_t>(area_)
+            };
+        }
+
+        [[nodiscard]] static TraceLevel deserialize(std::span<const std::uint8_t> buf) {
+            if (buf.size() < 4) {
+                throw std::invalid_argument("TraceLevel buffer too small (expected 4 bytes).");
+            }
+            return {
+                buf[0],
+                buf[1],
+                buf[2],
+                static_cast<StorageAreaType>(buf[3])};
+        }
+
     private:
         std::uint8_t height_;
         std::uint8_t hash_functions_;
@@ -106,4 +126,5 @@ namespace open_bloomrf {
 
 
     };
+    static_assert(Serializable<TraceLevel>);
 }

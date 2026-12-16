@@ -11,9 +11,9 @@
 
 #pragma once
 
-#include <cstdint>
-#include <span>
 #include <stdexcept>
+
+#include "serializable.hpp"
 
 namespace open_bloomrf {
 
@@ -68,6 +68,29 @@ namespace open_bloomrf {
             return {StorageAreaType::Exact, StorageAreaType::Mid, StorageAreaType::Tail};
         }
 
+        [[nodiscard]] std::vector<std::uint8_t> serialize() const {
+            std::vector<std::uint8_t> out(25, 0);
+            const std::uint64_t total = filter_size_bytes();
+            const std::uint64_t exact = exact_.byte_length();
+            const std::uint64_t mid   = mid_.byte_length();
+            out[0] = mode_ == Mode::Flat ? 1 : 0;
+            std::memcpy(out.data() + 1,  &total, sizeof(total));
+            std::memcpy(out.data() + 9,  &exact, sizeof(exact));
+            std::memcpy(out.data() + 17, &mid,   sizeof(mid));
+            return out;
+        }
+
+        [[nodiscard]] static StorageLayout deserialize(std::span<const std::uint8_t> buf) {
+            if (buf.size() < 25) {
+                throw std::invalid_argument("StorageLayout buffer too small (expected 25 bytes).");
+            }
+            const bool flat = (buf[0] != 0);
+            std::uint64_t total = 0, exact = 0, mid = 0;
+            std::memcpy(&total, buf.data() + 1,  sizeof(total));
+            std::memcpy(&exact, buf.data() + 9,  sizeof(exact));
+            std::memcpy(&mid,   buf.data() + 17, sizeof(mid));
+            return flat ? StorageLayout::flat(total) : StorageLayout::segmented(total, exact, mid);
+        }
 
     private:
 
@@ -78,10 +101,10 @@ namespace open_bloomrf {
         constexpr StorageLayout(
             Mode mode,
             std::uint32_t filter_size_bytes,
-            const StorageRegion whole_filter,
-            const StorageRegion exact = {},
-            const StorageRegion mid = {},
-            const StorageRegion tail = {}) noexcept;
+            StorageRegion whole_filter,
+            StorageRegion exact = {},
+            StorageRegion mid = {},
+            StorageRegion tail = {}) noexcept;
 
         constexpr void require_segmented() const {
             if (mode_ != Mode::Segmented) {
@@ -98,4 +121,6 @@ namespace open_bloomrf {
         StorageRegion mid_;
         StorageRegion tail_;
     };
+
+    static_assert(Serializable<StorageLayout>);
 }

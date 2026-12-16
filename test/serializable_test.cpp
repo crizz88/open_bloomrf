@@ -20,10 +20,13 @@
 #include <stdexcept>
 #include <vector>
 
+#include "open_bloomrf/dyadic/dyadic_trace_tree.hpp"
+#include "open_bloomrf/dyadic/trace_level.hpp"
+
 namespace open_bloomrf {
     namespace {
 
-    TEST(BitArraySerializationTest, SerializeDeserializeAndFromMmapWork) {
+    TEST(SerializationTest, SerializeDeserializeAndFromMmapWork) {
         // 1. Create BitArray and set bits across multiple blocks
         BitArray original(4);
         ASSERT_FALSE(original.is_read_only());
@@ -72,6 +75,58 @@ namespace open_bloomrf {
         EXPECT_THROW(
             (void)BitArray::from_mmap(std::span<const std::uint8_t>(ptr, 4 * CachelineBlock::kBytes)),
             std::invalid_argument);
+    }
+
+    TEST(SerializationTest, TraceLevelRoundtrip) {
+        const TraceLevel original(4, 2, 16, StorageAreaType::Mid);
+        const auto bytes = original.serialize();
+        ASSERT_EQ(bytes.size(), 4U);
+
+        const auto restored = TraceLevel::deserialize(bytes);
+        EXPECT_EQ(restored.levels_handled(), 4U);
+        EXPECT_EQ(restored.hash_functions(), 2U);
+        EXPECT_EQ(restored.base_level(), 16U);
+        EXPECT_EQ(restored.area(), StorageAreaType::Mid);
+
+        EXPECT_THROW((void)TraceLevel::deserialize(std::span<const std::uint8_t>(bytes).first(3)), std::invalid_argument);
+    }
+
+    TEST(SerializationTest, StorageLayoutRoundtrip) {
+        const auto seg = StorageLayout::segmented(4096, 1024, 2048);
+        const auto seg_bytes = seg.serialize();
+        ASSERT_EQ(seg_bytes.size(), 25U);
+
+        const auto restored_seg = StorageLayout::deserialize(seg_bytes);
+        EXPECT_TRUE(restored_seg.is_segmented());
+        EXPECT_EQ(restored_seg.filter_size_bytes(), 4096U);
+        EXPECT_EQ(restored_seg.region_for(StorageAreaType::Exact).byte_length(), 1024U);
+        EXPECT_EQ(restored_seg.region_for(StorageAreaType::Mid).byte_length(), 2048U);
+        EXPECT_EQ(restored_seg.region_for(StorageAreaType::Tail).byte_length(), 1024U);
+
+        const auto flat = StorageLayout::flat(2048);
+        const auto restored_flat = StorageLayout::deserialize(flat.serialize());
+        EXPECT_FALSE(restored_flat.is_segmented());
+        EXPECT_EQ(restored_flat.filter_size_bytes(), 2048U);
+    }
+
+    TEST(SerializationTest, DyadicTraceTreeRoundtrip) {
+        const auto layout = StorageLayout::segmented(4096, 1024, 1024);
+        const std::vector<TraceLevel> levels{
+            TraceLevel(10, 1, 51, StorageAreaType::Exact),
+            TraceLevel(4,  2, 50, StorageAreaType::Mid),
+            TraceLevel(8,  1, 42, StorageAreaType::Tail)
+        };
+        const DyadicTraceTree original(levels, layout);
+
+        const auto bytes = original.serialize();
+        const auto restored = DyadicTraceTree::deserialize(bytes);
+
+        ASSERT_EQ(restored.levels().size(), 3U);
+        EXPECT_EQ(restored.levels()[0].base_level(), 51U);
+        EXPECT_EQ(restored.levels()[1].hash_functions(), 2U);
+        EXPECT_EQ(restored.levels()[2].area(), StorageAreaType::Tail);
+        EXPECT_EQ(restored.region_for(1).byte_offset(), 1024U);
+        EXPECT_EQ(restored.region_for(2).byte_length(), 2048U);
     }
 
     }
