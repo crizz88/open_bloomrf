@@ -231,8 +231,10 @@ void BM_RangeContains_Miss(benchmark::State& state) {
         if (++idx == queries.size()) idx = 0;
     }
 
+#ifndef NDEBUG
     for (auto k : ds.keys)
         assert(filter.contains(k) && filter.contains_range(k - 5, k + 5));
+#endif
 
     state.SetItemsProcessed(static_cast<std::int64_t>(state.iterations()));
     state.counters["emp_fpr"] = static_cast<double>(false_positives) / static_cast<double>(state.iterations());

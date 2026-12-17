@@ -13,25 +13,22 @@
 
 #pragma once
 
+#include <cassert>
 #include <cstdint>
 
-#include <open_bloomrf/access/trace_mask.hpp>
-#include <open_bloomrf/access/trace_mask_strategy.hpp>
-#include <open_bloomrf/dyadic/trace_level.hpp>
+#include "open_bloomrf/access/trace_mask.hpp"
+#include "open_bloomrf/access/trace_mask_strategy.hpp"
+#include "open_bloomrf/dyadic/trace_level.hpp"
 
 namespace open_bloomrf {
 
-    class PiecewiseMonotoneTraceMaskStrategy final : public TraceMaskStrategy {
+    class PiecewiseMonotoneTraceMaskStrategy final : public TraceMaskHelpers {
     public:
-        static const PiecewiseMonotoneTraceMaskStrategy& default_instance() noexcept {
-            static constexpr PiecewiseMonotoneTraceMaskStrategy instance{};
-            return instance;
-        }
-
-        [[nodiscard]] TraceMask mask_for(
+        [[nodiscard]] static constexpr TraceMask mask_for(
             std::uint64_t key,
             std::uint8_t subword,
-            const TraceLevel& level) const noexcept override {
+            const TraceLevel& level) noexcept
+        {
             const auto width = level.width();
             const auto h_sub = level.subkey_helper();
 
@@ -40,32 +37,36 @@ namespace open_bloomrf {
             return point_from_bit_index((key & h_sub) + subword * width, width);
         }
 
-
-        [[nodiscard]] TraceMask mask_for(
+        [[nodiscard]] static constexpr TraceMask mask_for(
             std::uint64_t lkey,
             std::uint64_t rkey,
             std::uint8_t subword,
-            const TraceLevel& level) const noexcept override {
+            const TraceLevel& level) noexcept
+        {
             const auto width = level.width();
             const auto h_sub = level.subkey_helper();
 
             assert(subword < (width > 64 ? 512 : 64) / width);
 
-            if (lkey == rkey)
+            if (lkey == rkey) {
                 return point_from_bit_index((lkey & h_sub) + subword * width, width);
+            }
 
-            return range_from_bit_index((lkey & h_sub) + subword * width,
-                (rkey & h_sub) + subword * width, width);
+            return range_from_bit_index(
+                (lkey & h_sub) + subword * width,
+                (rkey & h_sub) + subword * width,
+                width);
         }
 
-        [[nodiscard]] TraceMask normalize(
+        [[nodiscard]] static constexpr TraceMask normalize(
             TraceMask mask,
             std::uint8_t subword,
-            const TraceLevel &level) const noexcept override {
-
+            const TraceLevel& level) noexcept
+        {
             return shift_to_first_offset(mask, subword, level);
         }
-
     };
 
-} // namespace bloomrf
+    static_assert(TraceMaskPolicy<PiecewiseMonotoneTraceMaskStrategy>);
+
+}
