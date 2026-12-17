@@ -45,6 +45,10 @@ bool bloomrf_contains_range_str(const open_bloomrf_filter_t* filter, const char*
 
 size_t bloomrf_memory_bytes(const open_bloomrf_filter_t* filter);
 
+size_t bloomrf_serialize(const open_bloomrf_filter_t* filter, uint8_t* out_buf, size_t buf_capacity);
+open_bloomrf_filter_t* bloomrf_deserialize(const uint8_t* data, size_t length, bool is_string);
+open_bloomrf_filter_t* bloomrf_from_mmap(const uint8_t* data, size_t length, bool is_string);
+
 #ifdef __cplusplus
 }
 #endif

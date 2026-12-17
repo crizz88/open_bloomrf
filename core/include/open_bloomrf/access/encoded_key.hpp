@@ -65,10 +65,12 @@ namespace open_bloomrf {
     };
 
     template <typename T>
-    concept RawKey = std::same_as<std::remove_cvref_t<T>, std::uint64_t> ||
-                 std::same_as<std::remove_cvref_t<T>, std::int64_t> ||
-                 std::same_as<std::remove_cvref_t<T>, double> ||
-                 std::same_as<std::remove_cvref_t<T>, std::tuple<std::uint32_t, std::uint32_t>>;
+    concept RawKey = (std::integral<std::remove_cvref_t<T>> &&
+            !std::same_as<std::remove_cvref_t<T>, bool> &&
+            sizeof(std::remove_cvref_t<T>) <= sizeof(std::uint64_t)) ||
+        std::same_as<std::remove_cvref_t<T>, double> ||
+        std::same_as<std::remove_cvref_t<T>, std::tuple<std::uint32_t, std::uint32_t>>;
+
 
     class DefaultKeyEncoder {
     public:
@@ -77,7 +79,14 @@ namespace open_bloomrf {
 
         template <RawKey K>
         [[nodiscard]] static EncodedKey encode(const K& key) noexcept {
-            return EncodedKey(key);
+            using CleanK = std::remove_cvref_t<K>;
+            if constexpr (std::signed_integral<CleanK>) {
+                return EncodedKey(static_cast<std::int64_t>(key));
+            } else if constexpr (std::unsigned_integral<CleanK>) {
+                return EncodedKey(static_cast<std::uint64_t>(key));
+            } else {
+                return EncodedKey(key);
+            }
         }
 
         [[nodiscard]] static EncodedKey encode(EncodedKey key) noexcept {

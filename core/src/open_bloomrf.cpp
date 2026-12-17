@@ -79,4 +79,31 @@ extern "C" {
         return std::visit([](const auto& inner) { return inner.memory_bytes(); }, f->impl);
     }
 
+    size_t bloomrf_serialize(const open_bloomrf_filter_t* f, uint8_t* out_buf, size_t buf_capacity) {
+        if (!f) return 0;
+        const auto bytes = std::visit([](const auto& inner) { return inner.serialize(); }, f->impl);
+        if (out_buf != nullptr && buf_capacity >= bytes.size()) {
+            std::memcpy(out_buf, bytes.data(), bytes.size());
+        }
+        return bytes.size();
+    }
+
+    open_bloomrf_filter_t* bloomrf_deserialize(const uint8_t* data, size_t length, bool is_string) {
+        if (!data || length == 0) return nullptr;
+        const std::span<const uint8_t> span{data, length};
+        if (is_string) {
+            return new open_bloomrf_filter{open_bloomrf::StringBloomRF::deserialize(span)};
+        }
+        return new open_bloomrf_filter{open_bloomrf::NumericBloomRF::deserialize(span)};
+    }
+
+    open_bloomrf_filter_t* bloomrf_from_mmap(const uint8_t* data, size_t length, bool is_string) {
+        if (!data || length == 0) return nullptr;
+        const std::span<const uint8_t> span{data, length};
+        if (is_string) {
+            return new open_bloomrf_filter{open_bloomrf::StringBloomRF::from_mmap(span)};
+        }
+        return new open_bloomrf_filter{open_bloomrf::NumericBloomRF::from_mmap(span)};
+    }
+
 }
