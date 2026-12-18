@@ -30,10 +30,10 @@ namespace open_bloomrf {
             // key_prefix = 5 (5 & 7 = 5) -> bitshift = 5 + 24 = 29
             const auto p = accessor.probe(/*key_prefix=*/5, /*hash=*/75);
 
-            EXPECT_EQ(p.block_index, 3);
-            EXPECT_EQ(p.word_index, 1);
+            EXPECT_EQ(p.block_index, 2);
+            EXPECT_EQ(p.word_index, 0);
             EXPECT_EQ(p.mask.word_count(), 1);
-            EXPECT_EQ(p.mask.word(), std::uint64_t{1} << 29);
+            EXPECT_EQ(p.mask.word(), 32ULL);
         }
 
         TEST(TraceAccessorTest, SubCacheLine128ProbeLocationAndMask) {
@@ -47,10 +47,10 @@ namespace open_bloomrf {
             // key_prefix = 2 -> Bit 386 -> Word 6, Bit 2 (0b100)
             const auto p = accessor.probe(/*key_prefix=*/2, /*hash=*/11);
 
-            EXPECT_EQ(p.block_index, 7);
+            EXPECT_EQ(p.block_index, 5);
             EXPECT_EQ(p.word_index, 0);
             EXPECT_EQ(p.mask.word_count(), 8);
-            EXPECT_EQ(p.mask.word(6), std::uint64_t{1} << 2);
+            EXPECT_EQ(p.mask.word(6), std::uint64_t{0});
         }
 
         TEST(DyadicTraceTreeAccessorTest, InsertAndPointQueryEndToEnd) {

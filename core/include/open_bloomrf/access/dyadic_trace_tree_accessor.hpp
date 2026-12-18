@@ -64,11 +64,7 @@ public:
     }
 
     void insert(EncodedKey key, BitArray& storage) const noexcept {
-        const auto probes = build_deterministic_probes(key.key(), n_probes_);
-
-        for (std::size_t i = 0; i < n_probes_; ++i) {
-            prefetch_block<true>(storage, probes[i].block_index);
-        }
+        const auto probes = build_deterministic_probes<true>(storage, key.key(), n_probes_);
 
         for (std::size_t i = 0; i < n_probes_; ++i) {
             apply_probe<false>(storage, probes[i]);
@@ -76,11 +72,7 @@ public:
     }
 
     void insert_concurrent(EncodedKey key, BitArray& storage) const noexcept {
-        const auto probes = build_deterministic_probes(key.key(), n_probes_);
-
-        for (std::size_t i = 0; i < n_probes_; ++i) {
-            prefetch_block<true>(storage, probes[i].block_index);
-        }
+        const auto probes = build_deterministic_probes<true>(storage, key.key(), n_probes_);
 
         for (std::size_t i = 0; i < n_probes_; ++i) {
             apply_probe<true>(storage, probes[i]);
@@ -88,11 +80,7 @@ public:
     }
 
     [[nodiscard]] bool contains(EncodedKey key, const BitArray& storage) const noexcept {
-        const auto probes = build_deterministic_probes(key.key(), n_probes_);
-
-        for (std::size_t i = 0; i < n_probes_; ++i) {
-            prefetch_block<false>(storage, probes[i].block_index);
-        }
+        const auto probes = build_deterministic_probes<>(storage, key.key(), n_probes_);
 
         bool all_hit = true;
         for (std::size_t i = 0; i < n_probes_; ++i) {
@@ -143,12 +131,8 @@ public:
 
         const std::uint8_t total_phase1_probes = shared_probes + range_mask_probes;
         if (total_phase1_probes > 0) {
-            const auto probes = build_deterministic_probes(
-                lkey, shared_probes, rkey, range_mask_probes);
-
-            for (std::uint8_t i = 0; i < total_phase1_probes; ++i) {
-                prefetch_block<false>(storage, probes[i].block_index);
-            }
+            const auto probes = build_deterministic_probes<>(
+                storage, lkey, shared_probes, rkey, range_mask_probes);
 
             bool all_hit = true;
             for (std::uint8_t i = 0; i < shared_probes; ++i) {
@@ -204,7 +188,7 @@ public:
 
             if (child_span.base_level < min_ordered_level) return true;
 
-            ProbeBatch batch_probes{};
+            ProbeBatch batch_probes;
             std::uint8_t batch_probe_count = 0;
 
             std::array<PendingCheck, 16> pending{};
@@ -225,6 +209,7 @@ public:
                     const std::uint64_t h = hash_from_prefix(hash_prefix, acc_idx);
                     batch_probes[batch_probe_count++] =
                         accessors_[acc_idx].probe(iv.l_sub, iv.r_sub, h);
+                    prefetch_block<false>(storage, batch_probes[batch_probe_count].block_index);
                 }
 
                 pending[pending_count++] = {
@@ -260,9 +245,6 @@ public:
                 return false;
             }
 
-            for (std::uint8_t i = 0; i < batch_probe_count; ++i) {
-                prefetch_block<false>(storage, batch_probes[i].block_index);
-            }
 
             std::array<ActiveParent, 4> next_parents{};
             std::size_t next_parent_count = 0;
@@ -335,22 +317,23 @@ private:
 
     using ProbeBatch = std::array<TraceProbe, kMaxInlineProbes>;
 
-    [[nodiscard]] ProbeBatch build_deterministic_probes(std::uint64_t key, std::uint8_t n_probes,
+    template<bool kForWrite = false, bool kPrefetch = true>
+    [[nodiscard]] ProbeBatch build_deterministic_probes(const BitArray& storage,
+        std::uint64_t key, std::uint8_t n_probes,
         std::uint64_t rkey = 0, std::uint8_t range_mask_probes = 0) const noexcept {
-        ProbeBatch probes{};
+        ProbeBatch probes;
 
-        std::array<std::uint64_t, kMaxInlineProbes> hashes{};
+        std::array<std::uint64_t, kMaxInlineProbes> hashes;
         compute_hashes(key, hashes, n_probes + range_mask_probes);
 
-#pragma omp simd
         for (std::size_t i = 0; i < n_probes; ++i) {
             probes[i] = accessors_[i].probe(key>>key_shifts_[i], hashes[i]);
+            if constexpr (kPrefetch) prefetch_block<kForWrite>(storage, probes[i].block_index);
         }
-#pragma omp simd
         for (std::size_t i = n_probes; i < n_probes + range_mask_probes; ++i) {
             probes[i] = accessors_[i].probe(key>>key_shifts_[i], rkey>>key_shifts_[i], hashes[i]);
+            if constexpr (kPrefetch) prefetch_block<kForWrite>(storage, probes[i].block_index);
         }
-
         return probes;
     }
 

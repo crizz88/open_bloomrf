@@ -27,29 +27,26 @@ struct Dataset {
     std::vector<std::uint64_t> miss_points;
 };
 
-const Dataset& get_uniform_dataset(std::size_t n = 1'000'000) {
-    static const Dataset ds = [n] {
-        std::mt19937_64 rng(42);
-        std::uniform_int_distribution<std::uint64_t> dist(0, ~std::uint64_t{0});
+const Dataset make_uniform_dataset(std::size_t n = 1'000'000) {
+    std::mt19937_64 rng(42);
+    std::uniform_int_distribution<std::uint64_t> dist(0, ~std::uint64_t{0});
 
-        Dataset d;
-        d.keys.reserve(n);
-        for (std::size_t i = 0; i < n; ++i) {
-            d.keys.push_back(dist(rng));
-        }
-        std::sort(d.keys.begin(), d.keys.end());
-        d.keys.erase(std::unique(d.keys.begin(), d.keys.end()), d.keys.end());
+    Dataset d;
+    d.keys.reserve(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        d.keys.push_back(dist(rng));
+    }
+    std::sort(d.keys.begin(), d.keys.end());
+    d.keys.erase(std::unique(d.keys.begin(), d.keys.end()), d.keys.end());
 
-        d.miss_points.reserve(100'000);
-        while (d.miss_points.size() < 100'000) {
-            const std::uint64_t q = dist(rng);
-            if (!std::binary_search(d.keys.begin(), d.keys.end(), q)) {
-                d.miss_points.push_back(q);
-            }
+    d.miss_points.reserve(100'000);
+    while (d.miss_points.size() < 100'000) {
+        const std::uint64_t q = dist(rng);
+        if (!std::binary_search(d.keys.begin(), d.keys.end(), q)) {
+            d.miss_points.push_back(q);
         }
-        return d;
-    }();
-    return ds;
+    }
+    return d;
 }
 
 Dataset make_correlated_dataset(std::size_t n, std::uint64_t range_len) {
@@ -105,7 +102,7 @@ std::vector<std::size_t> collect_valid_gaps(
 // 1. Insert Throughput (Single-Thread & Multi-Thread Atomic)
 // -----------------------------------------------------------------------------
 void BM_Insert(benchmark::State& state) {
-    const auto& ds = get_uniform_dataset();
+    const auto& ds = make_uniform_dataset(5'000'000);
     const configurator::WorkloadProfile profile{
         .expected_elements = ds.keys.size(),
         .bits_per_key = static_cast<double>(state.range(0)),
@@ -125,7 +122,7 @@ void BM_Insert(benchmark::State& state) {
 
 
 void BM_InsertAtomic(benchmark::State& state) {
-    const auto& ds = get_uniform_dataset();
+    const auto& ds = make_uniform_dataset(5'000'000);
     static NumericBloomRF* shared_filter = nullptr;
 
     if (state.thread_index() == 0) {
@@ -159,7 +156,7 @@ void BM_InsertAtomic(benchmark::State& state) {
 // 2. Point-Lookup Throughput & FPR
 // -----------------------------------------------------------------------------
 void BM_PointContains_Miss(benchmark::State& state) {
-    const auto& ds = get_uniform_dataset();
+    const auto& ds = make_uniform_dataset();
     const auto plan = configurator::DttPlanner::plan({
         .expected_elements = ds.keys.size(),
         .bits_per_key = static_cast<double>(state.range(0)),
@@ -194,7 +191,7 @@ void BM_RangeContains_Miss(benchmark::State& state) {
     const bool correlated = state.range(3) != 0;
     const auto range_len = static_cast<std::uint64_t>(state.range(1));
     const auto& ds = correlated ? make_correlated_dataset(state.range(2), range_len)
-        : get_uniform_dataset(state.range(2));
+        : make_uniform_dataset(state.range(2));
 
     const auto plan = configurator::DttPlanner::plan({
         .expected_elements = ds.keys.size(),
@@ -270,7 +267,7 @@ BENCHMARK_TEMPLATE(BM_RangeContains_Miss, RangeQueryPolicy::PaperModel)
     ->Args({22, 2, 2'000, true});
 
     bool correlated = false;
-    auto bpk = 12;
+    auto bpk = 14;
     auto keys = 1'000;
     BENCHMARK_TEMPLATE(BM_RangeContains_Miss, RangeQueryPolicy::Lazy)
         ->Args({bpk, 2, keys, correlated})

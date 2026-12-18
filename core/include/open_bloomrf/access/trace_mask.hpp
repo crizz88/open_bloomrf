@@ -29,6 +29,8 @@ namespace open_bloomrf {
         using Word64  = std::uint64_t;
         using Word512 = std::array<std::uint64_t, 8>;
 
+        TraceMask() noexcept = default;
+
         constexpr TraceMask(Word64 word) noexcept
             : data_{word}
         {}
