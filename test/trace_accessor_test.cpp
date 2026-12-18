@@ -27,7 +27,7 @@ namespace open_bloomrf {
             // hash = 75 -> slot = 75 % 128 = 75
             // total_word = 75 / 8 = 9 -> block_offset = 9 >> 3 = 1 -> block_index = 2 + 1 = 3
             // word_index = 9 & 7 = 1, subword = 75 % 8 = 3 (Offset = 3 * 8 = 24)
-            // key_prefix = 5 (5 & 7 = 5) -> bitshift = 5 + 24 = 29
+            // Fast-range slot = 0 -> subword = 0, key_prefix = 5 -> bitshift = 5 + 0 = 5 (32)
             const auto p = accessor.probe(/*key_prefix=*/5, /*hash=*/75);
 
             EXPECT_EQ(p.block_index, 2);
@@ -44,7 +44,7 @@ namespace open_bloomrf {
             // hash = 11 -> slot = 11 % 16 = 11
             // total_word = 11 / 4 = 2 -> block_index = 5 + 2 = 7
             // subword = 11 % 4 = 3 (Offset = 3 * 128 = 384 -> Word 6 im Block)
-            // key_prefix = 2 -> Bit 386 -> Word 6, Bit 2 (0b100)
+            // Fast-range slot = 0 -> subword = 0, key_prefix = 2 -> Bit 2 in Word 0 (Word 6 is 0)
             const auto p = accessor.probe(/*key_prefix=*/2, /*hash=*/11);
 
             EXPECT_EQ(p.block_index, 5);

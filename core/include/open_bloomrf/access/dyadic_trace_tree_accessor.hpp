@@ -207,9 +207,9 @@ public:
                 for (std::uint8_t k = 0; k < child_span.probe_count; ++k) {
                     const std::size_t acc_idx = child_span.first_probe + k;
                     const std::uint64_t h = hash_from_prefix(hash_prefix, acc_idx);
-                    batch_probes[batch_probe_count++] =
-                        accessors_[acc_idx].probe(iv.l_sub, iv.r_sub, h);
-                    prefetch_block<false>(storage, batch_probes[batch_probe_count].block_index);
+                    const auto pr = accessors_[acc_idx].probe(iv.l_sub, iv.r_sub, h);
+                    prefetch_block<false>(storage, pr.block_index);
+                    batch_probes[batch_probe_count++] = pr;
                 }
 
                 pending[pending_count++] = {
